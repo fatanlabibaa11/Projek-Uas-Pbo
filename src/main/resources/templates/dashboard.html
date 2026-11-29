@@ -31,17 +31,39 @@
         </article>
 
         <article class="card kpi-card">
-            <div class="kpi-label">Ringkasan listrik</div>
+            <div class="kpi-label">Energi tercatat hari ini</div>
             <div class="kpi-value"
-                 th:text="${#numbers.formatDecimal(summary.energySummary.estimatedDailyKwh, 1, 'POINT', 2, 'COMMA') + ' kWh'}">
+                 th:text="${#numbers.formatDecimal(summary.energyReport.totalEnergyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}">
                 0,00 kWh
             </div>
             <div class="kpi-meta"
-                 th:text="'Daya aktif ' + ${#numbers.formatDecimal(summary.energySummary.totalActiveWatt, 1, 'POINT', 0, 'COMMA')} + ' W · Estimasi Rp' + ${#numbers.formatInteger(summary.energySummary.estimatedDailyCost, 1, 'POINT')}">
+                 th:text="'Daya aktif ' + ${#numbers.formatDecimal(summary.energyReport.activePowerWatt, 1, 'POINT', 0, 'COMMA')} + ' W · Biaya Rp' + ${#numbers.formatInteger(summary.energyReport.estimatedCost, 1, 'POINT')}">
                 Daya aktif 0 W · Estimasi Rp0
             </div>
         </article>
     </div>
+
+    <article class="card dashboard-energy-card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Konsumsi listrik per jam</h2>
+                <p class="card-subtitle-text">Hari ini · tarif Rp<span th:text="${#numbers.formatInteger(summary.energyReport.tariffPerKwh, 1, 'POINT')}">1.500</span> / kWh</p>
+            </div>
+            <a th:href="@{/energy(period='day')}" class="card-link">Buka monitoring</a>
+        </div>
+        <div th:if="${summary.energyReport.totalEnergyKwh == 0}" class="chart-inline-empty">
+            Data durasi akan muncul setelah status perangkat mulai tercatat.
+        </div>
+        <div class="dashboard-chart" role="img" aria-label="Grafik energi tercatat per jam">
+            <div class="dashboard-chart-column" th:each="point : ${summary.energyReport.trend}">
+                <span class="dashboard-chart-bar"
+                      th:style="${'--bar-height:' + (maxDashboardTrendKwh > 0 ? point.energyKwh * 100.0 / maxDashboardTrendKwh : 0) + '%'}"
+                      th:title="${point.label + ': ' + #numbers.formatDecimal(point.energyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}"></span>
+                <span th:if="${point.label == '00' or point.label == '06' or point.label == '12' or point.label == '18' or point.label == '23'}"
+                      class="dashboard-chart-label" th:text="${point.label}">00</span>
+            </div>
+        </div>
+    </article>
 
     <div class="dashboard-split">
         <article class="card">
@@ -81,7 +103,7 @@
             <div class="dev-meta-box" style="margin-bottom: 16px;">
                 <div class="dev-meta-label">Tarif simulasi listrik</div>
                 <div class="dev-meta-value"
-                     th:text="'Rp' + ${#numbers.formatInteger(summary.energySummary.tariffPerKwh, 1, 'POINT')} + ' / kWh'">
+                     th:text="'Rp' + ${#numbers.formatInteger(summary.energyReport.tariffPerKwh, 1, 'POINT')} + ' / kWh'">
                     Rp1.500 / kWh
                 </div>
             </div>
@@ -105,6 +127,7 @@
                 <tr>
                     <th>Waktu</th>
                     <th>Aktivitas</th>
+                    <th>Perangkat</th>
                     <th>Ruangan</th>
                     <th>Sumber</th>
                 </tr>
@@ -113,6 +136,7 @@
                 <tr th:each="item : ${summary.recentActivities}">
                     <td class="time-cell" th:text="${#temporals.format(item.activityTime, 'HH.mm')}">18.00</td>
                     <td th:text="${item.description}">AC kamar tidur diatur ke 24 °C</td>
+                    <td th:text="${item.deviceName != null ? item.deviceName : '—'}">—</td>
                     <td th:text="${item.roomName}">Kamar tidur</td>
                     <td>
                         <span class="badge"

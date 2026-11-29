@@ -12,6 +12,7 @@ public record DashboardSummaryDto(
         int activeDevices,
         Double averageTemperature,
         EnergySummaryDto energySummary,
+        EnergyReportDto energyReport,
         List<RoomSummaryDto> rooms,
         List<ActivityHistoryItemDto> recentActivities
 ) {

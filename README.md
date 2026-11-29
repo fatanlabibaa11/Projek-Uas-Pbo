@@ -1,29 +1,90 @@
 # SmartHome Hub D02
 
-Fondasi aplikasi web simulasi rumah pintar **SmartHome Hub D02** (Tugas UAS Pemrograman Berorientasi Objek / PBO), dibangun menggunakan arsitektur berlapis **Spring Boot** (`model`, `repository`, `service`, `controller`, `view`) dengan persistensi database **H2 berbasis file** dan antarmuka **Dark Indigo / Purple / Blue**.
+SmartHome Hub D02 adalah aplikasi simulasi rumah pintar untuk UAS PBO. Aplikasi menggunakan arsitektur berlapis Spring Boot yang sudah ada (`model`, `repository`, `service`, `controller`, `view`), database H2 lokal, dan UI responsif bertema Dark Indigo / Purple / Blue.
 
----
+## Prasyarat
 
-## Teknologi yang Digunakan
+- JDK 25 LTS
+- Windows PowerShell (contoh perintah di bawah memakai Maven Wrapper Windows)
+- Browser modern
 
-- **Java 17** (target kompilasi bytecode `--release 17`, kompatibel dijalankan pada JDK 17–25)
-- **Spring Boot 3.5.16** (`spring-boot-starter-web`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`)
-- **Maven Wrapper (`mvnw` / `mvnw.cmd`)** dengan Apache Maven 3.9.16
-- **H2 Database** (mode file `./data/smarthome-db`)
-- **HTML5, CSS3 (CSS Variables), JavaScript (Vanilla Fetch API)** dengan ikon SVG inline
+Versi Java 25 adalah target kompilasi dan runtime. Maven Wrapper mengunduh versi Maven yang dipatok proyek saat pertama kali dijalankan.
 
----
+## Instalasi dan menjalankan
 
-## Implementasi Konsep OOP (Sesuai Design Class Diagram)
+1. Pastikan JDK 25 aktif:
 
-| Konsep OOP | Implementasi di Kode |
+   ```powershell
+   java -version
+   ```
+
+2. Dari folder proyek, jalankan pengujian dan kompilasi:
+
+   ```powershell
+   .\mvnw.cmd clean test
+   ```
+
+3. Jalankan aplikasi:
+
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+
+4. Buka `http://localhost:8080`.
+
+Database H2 memakai file `data/smarthome-db` dan dipertahankan setelah refresh maupun restart. Folder database lokal tidak boleh dimasukkan ke commit. Tarif awal dapat diatur lewat `smarthome.energy.tariff-per-kwh` di `src/main/resources/application.properties`; perubahan dari halaman Monitoring listrik disimpan ke database dan mengungguli tarif awal.
+
+Panduan setup lebih lengkap ada di [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## Fitur utama
+
+1. Dashboard dengan status ruangan/perangkat, konsumsi listrik harian, dan aktivitas terbaru.
+2. Manajemen ruangan dan kontrol perangkat (manual, parameter, status persisten).
+3. Jadwal perangkat harian dan lintas tengah malam.
+4. Simulasi sensor suhu, cahaya, dan keberadaan penghuni.
+5. Aturan otomatisasi dan mode hemat energi, termasuk prioritas mode hemat energi.
+6. Monitoring energi harian/mingguan, daya dalam Watt, energi dalam kWh, biaya, dan kontribusi per perangkat.
+7. Riwayat aktivitas dengan filter tanggal, ruangan, perangkat, dan jenis sumber.
+8. Animasi status perangkat, sensor, grafik, alur otomasi, transisi, serta loading; animasi mengikuti data aplikasi.
+9. UI responsif dengan empty state, pesan validasi, notifikasi sukses/gagal, dan dukungan `prefers-reduced-motion`.
+
+Penjelasan perilaku, perhitungan, keterbatasan telemetri, dan alur fitur tersedia di [docs/FEATURES.md](docs/FEATURES.md). Daftar kesiapan demo ada di [docs/DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md).
+
+## Perhitungan energi
+
+- Daya sesaat dihitung dalam Watt menggunakan `SmartDevice.getPowerConsumption()`, termasuk status ON/OFF dan parameter subclass.
+- Energi historis dihitung sebagai `Watt × durasi jam ÷ 1000 = kWh`, dari snapshot status/daya yang dicatat pada aktivitas perangkat.
+- Biaya dihitung sebagai `kWh × tarif Rupiah/kWh`, dibulatkan ke Rupiah terdekat.
+- Grafik menggunakan aktivitas yang terekam. Konsumsi sebelum aplikasi mulai mencatat snapshot energi tidak direka ulang.
+- Kartu estimasi pada ringkasan lama menggunakan durasi simulasi `smarthome.energy.assumed-daily-hours`; halaman monitoring menampilkan konsumsi historis yang benar-benar terekam.
+
+## Pengujian
+
+```powershell
+.\mvnw.cmd test
+```
+
+Pengujian integrasi menggunakan H2 in-memory terpisah dari database lokal. Cakupan termasuk rendering halaman, API kontrol perangkat, validasi, penyimpanan riwayat, dan perhitungan energi berbasis durasi. Checklist tes manual UAS tercantum di [docs/DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md).
+
+## Konsep OOP
+
+| Konsep | Implementasi |
 |---|---|
-| **Abstraction** | `SmartDevice` dideklarasikan sebagai `abstract class` dengan method abstrak `getPowerConsumption()`, `getDeviceType()`, `getDeviceTypeLabel()`, dan `getControlSummary()`. |
-| **Inheritance** | `Lamp`, `AirConditioner`, `Fan`, dan `Television` mewarisi atribut dan perilaku dasar dari `SmartDevice` (`turnOn()`, `turnOff()`, `getStatus()`). |
-| **Polymorphism** | `Room.getTotalPower()` dan `EnergyMonitor.calculateUsage(SmartDevice)` memanggil `device.getPowerConsumption()` tanpa bergantung pada tipe konkret subclass; setiap perangkat menghitung daya sesuai parameter masing-masing. |
-| **Encapsulation** | Field domain bersifat `private` / `protected` dengan validasi batas di setter (`Lamp.setBrightness` 0–100, `AirConditioner.setTemperature` 16–30, `Fan.setSpeed` 1–3, `Television.setChannel` 1–999, `Room.setRoomName`). |
-| **Composition** | `Room` memiliki komposisi 1..0..* ke `SmartDevice` dan 1..1 ke `EnvironmentCondition` (`CascadeType.ALL`, `orphanRemoval = true`). |
-| **Aggregation** | `SmartDevice` memiliki relasi agregasi 1..0..* terhadap `Schedule`. |
-| **Association** | `AutomationRule` berasosiasi dengan `Room` dan `SmartDevice` (`@ManyToMany`); `ActivityHistory` berasosiasi ke `SmartDevice` dan `AutomationRule`. |
-| **Dependency** | `AutomationRule.evaluate(EnvironmentCondition)` membaca `EnvironmentCondition`; `EnergyMonitor` menghitung konsumsi daya dari `SmartDevice`. |
+| Abstraction | `SmartDevice` abstrak dengan kontrak daya dan informasi tipe |
+| Inheritance | `Lamp`, `AirConditioner`, `Fan`, `Television` |
+| Polymorphism | Daya perangkat dihitung melalui implementasi subclass |
+| Encapsulation | Validasi nilai domain pada setter |
+| Composition | `Room` memiliki perangkat dan kondisi lingkungan |
+| Aggregation | Perangkat memiliki jadwal |
+| Association | Aturan otomatisasi, perangkat, dan catatan aktivitas |
+| Dependency | Aturan memakai kondisi sensor; monitoring memakai daya perangkat |
 
+## Struktur
+
+- `src/main/java`: domain, repository, service, controller
+- `src/main/resources/templates`: halaman Thymeleaf
+- `src/main/resources/static`: CSS dan JavaScript
+- `src/test`: uji domain dan integrasi
+- `docs`: panduan integrasi, fitur, instalasi, dan demo
+
+Lihat [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md) untuk kontrak integrasi tim yang sudah diperbarui.

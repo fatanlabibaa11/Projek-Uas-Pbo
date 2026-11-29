@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Monitoring listrik</h1>
+            <p class="page-subtitle">Konsumsi dihitung dari daya perangkat aktif dan durasi perubahan status yang tercatat.</p>
+        </div>
+        <a th:href="@{/history(activityType='SCHEDULE')}" class="btn btn-secondary">Lihat aktivitas terjadwal</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert-banner alert-success" role="status" th:text="${successMessage}">Tarif berhasil disimpan</div>
+    <div th:if="${errorMessage}" class="alert-banner alert-error" role="alert" th:text="${errorMessage}">Tarif tidak valid</div>
+
+    <div class="stats-strip">
+        <article class="card stat-mini">
+            <span class="stat-mini-label">Energi tercatat</span>
+            <strong class="stat-mini-value" th:text="${#numbers.formatDecimal(report.totalEnergyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}">0,0000 kWh</strong>
+            <span class="stat-mini-label" th:text="${period == 'day' ? 'Hari ini hingga sekarang' : '7 hari terakhir'}">7 hari terakhir</span>
+        </article>
+        <article class="card stat-mini">
+            <span class="stat-mini-label">Estimasi biaya periode</span>
+            <strong class="stat-mini-value" th:text="'Rp' + ${#numbers.formatInteger(report.estimatedCost, 1, 'POINT')}">Rp0</strong>
+            <span class="stat-mini-label">Berdasarkan tarif tersimpan</span>
+        </article>
+        <article class="card stat-mini">
+            <span class="stat-mini-label">Daya aktif saat ini</span>
+            <strong class="stat-mini-value" th:text="${#numbers.formatDecimal(report.activePowerWatt, 1, 'POINT', 1, 'COMMA') + ' W'}">0 W</strong>
+            <span class="stat-mini-label" th:text="'Tarif Rp' + ${#numbers.formatInteger(report.tariffPerKwh, 1, 'POINT')} + ' / kWh'">Tarif</span>
+        </article>
+    </div>
+
+    <article class="card monitoring-card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Tren konsumsi</h2>
+                <p class="card-subtitle-text">Energi (kWh) berdasarkan interval aktif yang terekam.</p>
+            </div>
+            <div class="period-switch" aria-label="Pilih periode grafik">
+                <a class="btn btn-sm" th:classappend="${period == 'day'} ? ' btn-primary' : ' btn-secondary'"
+                   th:href="@{/energy(period='day')}">Harian</a>
+                <a class="btn btn-sm" th:classappend="${period == 'week'} ? ' btn-primary' : ' btn-secondary'"
+                   th:href="@{/energy(period='week')}">7 hari</a>
+            </div>
+        </div>
+        <div th:if="${report.totalEnergyKwh == 0}" class="empty-state chart-empty">
+            <p class="empty-state-title">Belum ada durasi konsumsi tercatat</p>
+            <p class="empty-state-desc">Perubahan daya perangkat berikutnya akan mulai membentuk grafik. Data sebelum pencatatan energi diaktifkan tidak direka ulang.</p>
+        </div>
+        <div class="energy-chart" th:classappend="${report.totalEnergyKwh == 0} ? ' is-empty'">
+            <div class="chart-bars" role="img"
+                 th:aria-label="${period == 'day' ? 'Grafik konsumsi listrik per jam' : 'Grafik konsumsi listrik per hari'}">
+                <div class="chart-bar-group" th:each="point : ${report.trend}">
+                    <span class="chart-bar-value"
+                          th:text="${#numbers.formatDecimal(point.energyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}">0 kWh</span>
+                    <div class="chart-bar-track">
+                        <span class="chart-bar"
+                              th:style="${'--bar-height:' + (maxTrendKwh > 0 ? point.energyKwh * 100.0 / maxTrendKwh : 0) + '%'}"
+                              th:title="${point.label + ': ' + #numbers.formatDecimal(point.energyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}"></span>
+                    </div>
+                    <span class="chart-bar-label" th:text="${point.label}">Hari</span>
+                </div>
+            </div>
+        </div>
+    </article>
+
+    <article class="card monitoring-card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Kontribusi perangkat</h2>
+                <p class="card-subtitle-text">Daya saat ini (W) dan energi pada periode terpilih (kWh).</p>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(report.deviceContributions)}" class="empty-state">
+            <p class="empty-state-desc">Belum ada perangkat yang dapat dihitung.</p>
+        </div>
+        <div th:unless="${#lists.isEmpty(report.deviceContributions)}" class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr><th>Perangkat</th><th>Ruangan</th><th>Daya aktif</th><th>Energi</th><th>Kontribusi</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${report.deviceContributions}">
+                    <td th:text="${item.deviceName}">Lampu</td>
+                    <td th:text="${item.roomName}">Ruang tamu</td>
+                    <td th:text="${#numbers.formatDecimal(item.currentPowerWatt, 1, 'POINT', 1, 'COMMA') + ' W'}">0 W</td>
+                    <td th:text="${#numbers.formatDecimal(item.energyKwh, 1, 'POINT', 4, 'COMMA') + ' kWh'}">0 kWh</td>
+                    <td>
+                        <div class="contribution-cell">
+                            <span th:text="${#numbers.formatDecimal(item.sharePercent, 1, 'POINT', 1, 'COMMA') + '%'}">0%</span>
+                            <span class="contribution-track"><span class="contribution-bar"
+                                  th:style="${'--share:' + item.sharePercent + '%'}"></span></span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card tariff-card">
+        <div>
+            <h2 class="card-title">Tarif listrik</h2>
+            <p class="card-subtitle-text">Nilai disimpan di database lokal dan tetap tersedia setelah aplikasi dimulai ulang.</p>
+        </div>
+        <form class="tariff-form" method="post" th:action="@{/energy/tariff}">
+            <label class="form-group">
+                <span class="form-label">Tarif per kWh (Rp)</span>
+                <input class="form-control" type="number" name="tariffPerKwh" min="0" step="1"
+                       th:value="${report.tariffPerKwh}" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Simpan tarif</button>
+        </form>
+    </article>
+</section>
+</body>
+</html>

@@ -11,6 +11,9 @@ public record ActivityHistoryItemDto(
         String sourceLabel,
         LocalDateTime activityTime,
         String description,
-        String roomName
+        String roomName,
+        Long deviceId,
+        String deviceName,
+        String deviceType
 ) {
 }

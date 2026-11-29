@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Riwayat aktivitas</h1>
+            <p class="page-subtitle">Telusuri perubahan perangkat, jadwal, sensor, otomatisasi, dan mode hemat energi.</p>
+        </div>
+        <a th:href="@{/}" class="btn btn-secondary">Kembali ke dashboard</a>
+    </div>
+
+    <article class="card history-filter-card">
+        <form method="get" th:action="@{/history}" class="history-filters">
+            <label class="form-group">
+                <span class="form-label">Dari tanggal</span>
+                <input class="form-control" type="date" name="fromDate" th:value="${fromDate}">
+            </label>
+            <label class="form-group">
+                <span class="form-label">Sampai tanggal</span>
+                <input class="form-control" type="date" name="toDate" th:value="${toDate}">
+            </label>
+            <label class="form-group">
+                <span class="form-label">Ruangan</span>
+                <select class="form-control" name="roomId">
+                    <option value="">Semua ruangan</option>
+                    <option th:each="room : ${rooms}" th:value="${room.roomId}" th:text="${room.roomName}"
+                            th:selected="${selectedRoomId != null and selectedRoomId == room.roomId}">Ruangan</option>
+                </select>
+            </label>
+            <label class="form-group">
+                <span class="form-label">Perangkat</span>
+                <select class="form-control" name="deviceId">
+                    <option value="">Semua perangkat</option>
+                    <option th:each="device : ${devices}" th:value="${device.deviceId}"
+                            th:text="${device.deviceName}" th:selected="${selectedDeviceId != null and selectedDeviceId == device.deviceId}">Perangkat</option>
+                </select>
+            </label>
+            <label class="form-group">
+                <span class="form-label">Jenis aktivitas</span>
+                <select class="form-control" name="activityType">
+                    <option value="">Semua jenis</option>
+                    <option value="MANUAL" th:selected="${selectedActivityType == 'MANUAL'}">Manual</option>
+                    <option value="SCHEDULE" th:selected="${selectedActivityType == 'SCHEDULE'}">Jadwal</option>
+                    <option value="AUTOMATION" th:selected="${selectedActivityType == 'AUTOMATION'}">Otomatisasi</option>
+                    <option value="ENERGY_SAVING" th:selected="${selectedActivityType == 'ENERGY_SAVING'}">Hemat energi</option>
+                    <option value="SYSTEM" th:selected="${selectedActivityType == 'SYSTEM'}">Sistem</option>
+                </select>
+            </label>
+            <div class="history-filter-actions">
+                <button type="submit" class="btn btn-primary">Terapkan filter</button>
+                <a th:href="@{/history}" class="btn btn-secondary">Reset</a>
+            </div>
+        </form>
+    </article>
+
+    <article class="card">
+        <div class="card-header">
+            <h2 class="card-title">Aktivitas ditemukan</h2>
+            <span class="badge badge-purple" th:text="${#lists.size(activities) + ' catatan'}">0 catatan</span>
+        </div>
+        <div th:if="${#lists.isEmpty(activities)}" class="empty-state">
+            <p class="empty-state-title">Tidak ada aktivitas yang cocok</p>
+            <p class="empty-state-desc">Ubah filter atau lakukan kontrol perangkat untuk membuat catatan baru.</p>
+        </div>
+        <div th:unless="${#lists.isEmpty(activities)}" class="table-responsive">
+            <table class="data-table history-table">
+                <thead><tr><th>Waktu</th><th>Aktivitas</th><th>Perangkat</th><th>Ruangan</th><th>Sumber</th></tr></thead>
+                <tbody>
+                <tr th:each="item : ${activities}">
+                    <td class="time-cell" th:text="${#temporals.format(item.activityTime, 'dd MMM yyyy HH:mm:ss')}">30 Nov 2026 10:00</td>
+                    <td th:text="${item.description}">Perangkat diubah</td>
+                    <td th:text="${item.deviceName != null ? item.deviceName : '—'}">—</td>
+                    <td th:text="${item.roomName}">Ruang tamu</td>
+                    <td><span class="badge"
+                              th:classappend="${item.activityType == 'AUTOMATION'} ? 'badge-purple' : (${item.activityType == 'SCHEDULE'} ? 'badge-blue' : (${item.activityType == 'ENERGY_SAVING'} ? 'badge-success' : 'badge-neutral'))"
+                              th:text="${item.sourceLabel}">Manual</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+</body>
+</html>

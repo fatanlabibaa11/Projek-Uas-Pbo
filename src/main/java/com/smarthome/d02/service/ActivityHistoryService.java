@@ -3,6 +3,7 @@ package com.smarthome.d02.service;
 import com.smarthome.d02.dto.ActivityHistoryItemDto;
 import com.smarthome.d02.model.AutomationRule;
 import com.smarthome.d02.model.SmartDevice;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -18,7 +19,13 @@ public interface ActivityHistoryService {
 
     ActivityHistoryItemDto recordSystemActivity(String activityType, String description, String roomName);
 
+    ActivityHistoryItemDto recordSystemActivity(
+            String activityType, String description, String roomName, Long roomId);
+
     List<ActivityHistoryItemDto> getRecentActivities(int limit);
 
     List<ActivityHistoryItemDto> getAllActivities();
+
+    List<ActivityHistoryItemDto> findActivities(
+            LocalDate fromDate, LocalDate toDate, Long roomId, Long deviceId, String activityType);
 }
