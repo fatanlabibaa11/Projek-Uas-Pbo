@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <link rel="stylesheet" th:href="@{/css/phase2.css}">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Otomatisasi &amp; Mode Hemat Energi</h1>
+            <p class="page-subtitle">Susun aturan pintar berbasis kondisi sensor ruangan dan kendalikan Mode Hemat Energi global.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-open-add-rule
+                th:disabled="${#lists.isEmpty(rooms)}">
+            + Tambah Aturan
+        </button>
+    </div>
+
+    <div th:if="${successMessage}" class="alert-banner is-success" role="status">
+        <span th:text="${successMessage}">Berhasil</span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
+    </div>
+    <div th:if="${errorMessage}" class="alert-banner is-error" role="alert">
+        <span th:text="${errorMessage}">Terjadi kesalahan</span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
+    </div>
+
+    <!-- Banner Mode Hemat Energi -->
+    <div class="card energy-hero" id="energySavingBanner"
+         th:classappend="${!energySavingActive} ? ' is-off'">
+        <div class="energy-hero-info">
+            <h2 class="energy-hero-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                <span>Mode Hemat Energi</span>
+                <span id="energySavingBadge" class="badge"
+                      th:classappend="${energySavingActive} ? 'badge-success' : 'badge-neutral'"
+                      th:text="${energySavingActive} ? 'Aktif — Prioritas Akhir' : 'Nonaktif'">Nonaktif</span>
+            </h2>
+            <p class="energy-hero-desc">
+                Saat diaktifkan, sistem otomatis mematikan perangkat non-esensial dan seluruh perangkat di ruangan tanpa penghuni.
+                Jika terjadi konflik dengan aturan otomatisasi, <strong>Mode Hemat Energi memegang prioritas akhir</strong>.
+            </p>
+        </div>
+        <div class="energy-hero-controls">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnApplyEnergySavingNow">
+                Terapkan Penghematan Sekarang
+            </button>
+            <label class="toggle-switch" title="Aktifkan/Nonaktifkan Mode Hemat Energi">
+                <input type="checkbox" id="energySavingToggle" th:checked="${energySavingActive}"
+                       aria-label="Aktifkan Mode Hemat Energi">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Ringkasan & Filter -->
+    <div th:unless="${#lists.isEmpty(rules)}" class="filter-bar">
+        <div class="filter-controls">
+            <div class="form-group">
+                <label for="filterRuleRoom" class="form-label">Filter Ruangan</label>
+                <select id="filterRuleRoom" class="form-control">
+                    <option value="">Semua Ruangan</option>
+                    <option th:each="r : ${rooms}" th:value="${r.roomId}" th:text="${r.roomName}">Ruangan</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="filterRuleStatus" class="form-label">Status Aturan</label>
+                <select id="filterRuleStatus" class="form-control">
+                    <option value="">Semua Status</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
+                </select>
+            </div>
+        </div>
+        <span class="badge badge-purple" id="ruleSummaryCounter"
+              th:text="${activeRules + ' aktif dari ' + totalRules + ' aturan'}">0 aktif dari 0 aturan</span>
+    </div>
+
+    <!-- Empty State -->
+    <div th:if="${#lists.isEmpty(rules)}" class="card empty-state">
+        <p class="empty-state-title">Belum ada aturan otomatisasi</p>
+        <p class="empty-state-desc">Buat aturan seperti &ldquo;Jika suhu &gt; 30 °C, nyalakan AC&rdquo; atau &ldquo;Jika ruangan gelap, nyalakan lampu&rdquo;.</p>
+        <button type="button" class="btn btn-primary" data-open-add-rule
+                th:disabled="${#lists.isEmpty(rooms)}">Buat Aturan Pertama</button>
+    </div>
+
+    <!-- Daftar Aturan -->
+    <div th:unless="${#lists.isEmpty(rules)}" class="item-grid" id="rulesGrid">
+        <article th:each="rule : ${rules}"
+                 class="card rule-card"
+                 th:classappend="${!rule.active} ? ' is-inactive'"
+                 data-rule-card
+                 th:attr="data-rule-id=${rule.ruleId},data-room-id=${rule.roomId},data-active=${rule.active}">
+
+            <div class="card-top-row">
+                <div>
+                    <h3 class="card-title-text" th:text="${rule.ruleName}">AC Otomatis Saat Panas</h3>
+                    <div class="card-subtitle-text" th:text="${rule.roomName}">Kamar Tidur</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox"
+                           data-rule-toggle
+                           th:checked="${rule.active}"
+                           th:attr="data-rule-id=${rule.ruleId},aria-label='Aktifkan aturan ' + ${rule.ruleName}">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="rule-logic-box">
+                <div class="rule-logic-line">
+                    <span class="logic-keyword">JIKA</span>
+                    <span th:text="${rule.conditionHuman}">Suhu ruangan &gt; 30 °C</span>
+                    <span class="code-pill" th:text="${rule.condition}">TEMPERATURE > 30</span>
+                </div>
+                <div class="rule-logic-line">
+                    <span class="logic-keyword is-then">MAKA</span>
+                    <strong th:text="${rule.actionLabel}">Nyalakan Perangkat</strong>
+                </div>
+            </div>
+
+            <div>
+                <div class="card-subtitle-text" style="margin-bottom:6px;">Perangkat Target:</div>
+                <div class="device-chips">
+                    <span th:each="td : ${rule.targetDevices}" class="device-chip" th:text="${td.deviceName}">AC</span>
+                </div>
+            </div>
+
+            <div class="card-actions-footer">
+                <span data-rule-status-badge class="badge" style="margin-right:auto;"
+                      th:classappend="${rule.active} ? 'badge-success' : 'badge-neutral'"
+                      th:text="${rule.active} ? 'Aktif' : 'Nonaktif'">Aktif</span>
+
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-edit-rule
+                        th:attr="data-id=${rule.ruleId},
+                                 data-name=${rule.ruleName},
+                                 data-room-id=${rule.roomId},
+                                 data-condition=${rule.condition},
+                                 data-action=${rule.action},
+                                 data-active=${rule.active},
+                                 data-device-ids=${rule.targetIdsCsv}">
+                    Edit
+                </button>
+                <button type="button" class="btn btn-danger btn-sm"
+                        data-delete-rule
+                        th:attr="data-id=${rule.ruleId},data-name=${rule.ruleName}">
+                    Hapus
+                </button>
+            </div>
+        </article>
+    </div>
+
+    <!-- Modal Tambah / Edit Aturan (Unified Modal) -->
+    <div class="modal-backdrop" id="ruleFormModal" role="dialog" aria-modal="true" aria-labelledby="ruleFormModalTitle">
+        <div class="modal-card" style="max-width:560px;">
+            <div class="modal-header">
+                <h2 class="modal-title" id="ruleFormModalTitle">Tambah Aturan Otomatisasi</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <form method="post" id="ruleForm" th:action="@{/automation/rules}">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="ruleNameInput" class="form-label">Nama Aturan</label>
+                        <input type="text" id="ruleNameInput" name="ruleName" class="form-control"
+                               maxlength="100" placeholder="Contoh: Nyalakan AC saat ruangan panas" required>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="ruleRoomSelect" class="form-label">Ruangan</label>
+                            <select id="ruleRoomSelect" name="roomId" class="form-control" required>
+                                <option th:each="r : ${rooms}" th:value="${r.roomId}" th:text="${r.roomName}">Ruangan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ruleActionSelect" class="form-label">Tindakan</label>
+                            <select id="ruleActionSelect" name="action" class="form-control" required>
+                                <option value="TURN_ON">Nyalakan Perangkat (TURN_ON)</option>
+                                <option value="TURN_OFF">Matikan Perangkat (TURN_OFF)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Condition Builder -->
+                    <div class="form-group">
+                        <label class="form-label">Kondisi Pemicu Sensor</label>
+                        <div class="form-row-3">
+                            <select id="condMetric" class="form-control" aria-label="Jenis Sensor">
+                                <option value="TEMPERATURE">Suhu (°C)</option>
+                                <option value="LIGHT">Cahaya (lx)</option>
+                                <option value="DARK">Kondisi Gelap</option>
+                                <option value="PERSON">Keberadaan Orang</option>
+                            </select>
+                            <select id="condOperator" class="form-control" aria-label="Operator"></select>
+                            <div id="condValueWrapper"></div>
+                        </div>
+                        <input type="hidden" id="ruleConditionHidden" name="condition" value="TEMPERATURE > 30">
+                        <div class="condition-preview">
+                            <span>Ekspresi kondisi:</span>
+                            <strong id="conditionPreviewText">TEMPERATURE &gt; 30</strong>
+                        </div>
+                    </div>
+
+                    <!-- Perangkat Target per Ruangan -->
+                    <div class="form-group">
+                        <label class="form-label">Perangkat Target (minimal 1)</label>
+                        <div id="ruleTargetDevicesBox" class="checkbox-list"></div>
+                    </div>
+
+                    <div id="ruleActiveToggleRow" style="display:none; margin-top:6px;">
+                        <label class="inline-check">
+                            <input type="checkbox" id="ruleActiveCheckbox" name="active" value="true" checked>
+                            <span>Aturan aktif</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close>Batal</button>
+                    <button type="submit" class="btn btn-primary" id="ruleSubmitBtn">Simpan Aturan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Hapus Aturan -->
+    <div class="modal-backdrop" id="deleteRuleModal" role="dialog" aria-modal="true" aria-labelledby="deleteRuleTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deleteRuleTitle">Hapus Aturan Otomatisasi</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <form method="post" id="deleteRuleForm">
+                <div class="modal-body">
+                    <p id="deleteRuleMessage">Apakah Anda yakin ingin menghapus aturan ini?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close>Batal</button>
+                    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script id="roomsDevicesData" type="application/json" th:utext="${roomsDevicesJson}">{}</script>
+    <script th:src="@{/js/automation.js}"></script>
+</section>
+</body>
+</html>

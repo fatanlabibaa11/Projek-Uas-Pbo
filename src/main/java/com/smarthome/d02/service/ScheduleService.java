@@ -5,15 +5,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * Kontrak layanan penjadwalan perangkat otomatis (KF-04) untuk implementasi tahap berikutnya.
- * <p>
- * Panduan integrasi:
- * <ul>
- *   <li>Gunakan {@link com.smarthome.d02.repository.ScheduleRepository} dan entitas {@link Schedule}.</li>
- *   <li>Panggil {@link Schedule#execute(LocalTime)} untuk mengevaluasi jadwal lintas tengah malam.</li>
- *   <li>Catat perubahan perangkat ke {@link ActivityHistoryService#recordDeviceActivity(String, String, com.smarthome.d02.model.SmartDevice)}
- *       dengan tipe {@code "SCHEDULE"}.</li>
- * </ul>
+ * Kontrak layanan penjadwalan perangkat otomatis (KF-04).
  */
 public interface ScheduleService {
 
@@ -21,7 +13,12 @@ public interface ScheduleService {
 
     List<Schedule> getSchedulesByDevice(Long deviceId);
 
+    Schedule getScheduleById(Long scheduleId);
+
     Schedule createSchedule(Long deviceId, LocalTime onTime, LocalTime offTime, boolean repeatDaily);
+
+    Schedule updateSchedule(
+            Long scheduleId, Long deviceId, LocalTime onTime, LocalTime offTime, boolean active, boolean repeatDaily);
 
     Schedule toggleSchedule(Long scheduleId, boolean active);
 

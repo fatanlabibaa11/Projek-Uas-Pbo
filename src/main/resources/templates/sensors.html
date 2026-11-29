@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <link rel="stylesheet" th:href="@{/css/phase2.css}">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Simulasi Sensor Lingkungan</h1>
+            <p class="page-subtitle">Ubah suhu, intensitas cahaya, dan keberadaan orang untuk menguji reaksi otomatisasi ruangan secara langsung.</p>
+        </div>
+        <a th:href="@{/automation}" class="btn btn-secondary">Kelola Aturan Otomatisasi</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(rooms)}" class="card empty-state">
+        <p class="empty-state-title">Belum ada ruangan</p>
+        <p class="empty-state-desc">Tambahkan ruangan terlebih dahulu agar sensor lingkungan virtual dapat disimulasikan.</p>
+        <a th:href="@{/rooms}" class="btn btn-primary">Kelola Ruangan</a>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(rooms)}">
+        <div class="toolbar-row">
+            <div class="form-group">
+                <label for="sensorRoomSelector" class="form-label">Ruangan Simulasi</label>
+                <select id="sensorRoomSelector" class="form-control">
+                    <option th:each="r : ${rooms}"
+                            th:value="${r.roomId}"
+                            th:text="${r.roomName}"
+                            th:selected="${selectedRoom != null and r.roomId == selectedRoom.roomId}">
+                        Ruang Tamu
+                    </option>
+                </select>
+            </div>
+
+            <div class="meta-badges">
+                <span class="badge"
+                      th:classappend="${energySavingActive} ? 'badge-success' : 'badge-neutral'"
+                      th:text="${energySavingActive} ? 'Mode Hemat Energi: AKTIF (Prioritas Akhir)' : 'Mode Hemat Energi: Nonaktif'">
+                    Mode Hemat Energi: Nonaktif
+                </span>
+            </div>
+        </div>
+
+        <div class="sensor-layout" th:if="${selectedRoom != null and environment != null}">
+            <!-- Kolom Kiri: Panel Kontrol Sensor -->
+            <div class="card">
+                <h2 class="card-title-text" style="margin-bottom:4px;"
+                    th:text="'Parameter Sensor — ' + ${selectedRoom.roomName}">Parameter Sensor</h2>
+                <p class="card-subtitle-text" style="margin-bottom:14px;">
+                    Pilih preset skenario cepat atau atur nilai sensor secara manual lalu klik tombol evaluasi.
+                </p>
+
+                <!-- Preset Skenario -->
+                <div class="preset-row">
+                    <button type="button" class="preset-btn" data-preset-temp="34" data-preset-light="850" data-preset-person="true">
+                        Siang Terik (34 °C, Terang)
+                    </button>
+                    <button type="button" class="preset-btn" data-preset-temp="25" data-preset-light="30" data-preset-person="true">
+                        Malam Gelap (30 lx, Ada Orang)
+                    </button>
+                    <button type="button" class="preset-btn" data-preset-temp="28" data-preset-light="180" data-preset-person="false">
+                        Ruangan Kosong
+                    </button>
+                    <button type="button" class="preset-btn" data-preset-temp="22" data-preset-light="350" data-preset-person="true">
+                        Sejuk &amp; Nyaman
+                    </button>
+                </div>
+
+                <form id="sensorSimulationForm" th:attr="data-room-id=${selectedRoom.roomId}">
+                    <!-- Suhu -->
+                    <div class="sensor-control-block">
+                        <div class="sensor-control-head">
+                            <span class="sensor-control-title">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                                Suhu Ruangan
+                            </span>
+                            <div class="sensor-input-inline">
+                                <input type="number" id="tempNumber" class="form-control"
+                                       min="-10" max="60" step="0.5"
+                                       th:value="${environment.temperature}" required>
+                                <span>°C</span>
+                            </div>
+                        </div>
+                        <input type="range" id="tempSlider" class="range-slider"
+                               min="0" max="50" step="0.5"
+                               th:value="${environment.temperature}">
+                        <div class="range-bounds">
+                            <span>0 °C (Min input -10 °C)</span>
+                            <span>50 °C (Max input 60 °C)</span>
+                        </div>
+                    </div>
+
+                    <!-- Intensitas Cahaya -->
+                    <div class="sensor-control-block">
+                        <div class="sensor-control-head">
+                            <span class="sensor-control-title">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                                Intensitas Cahaya
+                                <span id="darkStateBadge" class="badge"
+                                      th:classappend="${environment.dark} ? 'badge-warning' : 'badge-info'"
+                                      th:text="${environment.dark} ? 'Gelap (< 100 lx)' : 'Terang'">Terang</span>
+                            </span>
+                            <div class="sensor-input-inline">
+                                <input type="number" id="lightNumber" class="form-control"
+                                       min="0" max="10000" step="10"
+                                       th:value="${environment.lightIntensity}" required>
+                                <span>lx</span>
+                            </div>
+                        </div>
+                        <input type="range" id="lightSlider" class="range-slider"
+                               min="0" max="1500" step="10"
+                               th:value="${environment.lightIntensity > 1500 ? 1500 : environment.lightIntensity}">
+                        <div class="range-bounds">
+                            <span>0 lx (Gelap)</span>
+                            <span>100 lx (Batas Gelap)</span>
+                            <span>1500+ lx (Terang)</span>
+                        </div>
+                    </div>
+
+                    <!-- Keberadaan Orang -->
+                    <div class="sensor-control-block">
+                        <div class="sensor-control-head" style="margin-bottom:8px;">
+                            <span class="sensor-control-title">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                Sensor Keberadaan Orang
+                            </span>
+                            <span id="personStateBadge" class="badge"
+                                  th:classappend="${environment.personPresent} ? 'badge-success' : 'badge-neutral'"
+                                  th:text="${environment.personPresent} ? 'Ada Orang' : 'Ruangan Kosong'">Ada Orang</span>
+                        </div>
+                        <input type="hidden" id="personPresentInput" th:value="${environment.personPresent}">
+                        <div class="segmented-group">
+                            <button type="button" class="segmented-btn" data-person-choice="true"
+                                    th:classappend="${environment.personPresent} ? ' is-selected'">
+                                Ada Orang di Ruangan
+                            </button>
+                            <button type="button" class="segmented-btn" data-person-choice="false"
+                                    th:classappend="${!environment.personPresent} ? ' is-selected'">
+                                Ruangan Kosong
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                        <button type="submit" class="btn btn-primary" id="btnRunSimulation">
+                            Terapkan &amp; Evaluasi Otomatisasi
+                        </button>
+                    </div>
+                </form>
+
+                <div id="simulationResultLog" class="eval-log-box" style="display:none;"></div>
+            </div>
+
+            <!-- Kolom Kanan: Status Perangkat & Aturan Ruangan -->
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="card">
+                    <div class="card-top-row" style="margin-bottom:12px;">
+                        <div>
+                            <h2 class="card-title-text">Perangkat di Ruangan Ini</h2>
+                            <p class="card-subtitle-text">Status diperbarui langsung setelah simulasi dijalankan.</p>
+                        </div>
+                        <a th:href="@{/devices(roomId=${selectedRoom.roomId})}" class="btn btn-secondary btn-sm">Kontrol</a>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(roomDevices)}" class="card-subtitle-text">
+                        Belum ada perangkat terdaftar di ruangan ini.
+                    </div>
+                    <div th:unless="${#lists.isEmpty(roomDevices)}" class="live-device-list" id="liveDeviceList">
+                        <div th:each="d : ${roomDevices}" class="live-device-row"
+                             th:attr="data-live-device-id=${d.deviceId}">
+                            <div class="card-title-group">
+                                <div class="icon-box icon-box-sm">
+                                    <svg th:if="${d.deviceType == 'LAMP'}" width="18" height="18" th:replace="~{fragments/icons :: lamp}"></svg>
+                                    <svg th:if="${d.deviceType == 'AC'}" width="18" height="18" th:replace="~{fragments/icons :: ac}"></svg>
+                                    <svg th:if="${d.deviceType == 'FAN'}" width="18" height="18" th:replace="~{fragments/icons :: fan}"></svg>
+                                    <svg th:if="${d.deviceType == 'TV'}" width="18" height="18" th:replace="~{fragments/icons :: tv}"></svg>
+                                </div>
+                                <span style="font-weight:600; font-size:0.92rem;" th:text="${d.deviceName}">AC</span>
+                            </div>
+                            <span data-live-status class="badge"
+                                  th:classappend="${d.status} ? 'badge-success' : 'badge-neutral'"
+                                  th:text="${d.status} ? 'Menyala' : 'Mati'">Mati</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-top-row" style="margin-bottom:12px;">
+                        <div>
+                            <h2 class="card-title-text">Aturan Otomatisasi Ruangan</h2>
+                            <p class="card-subtitle-text">Aturan yang akan dievaluasi terhadap sensor di ruangan ini.</p>
+                        </div>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(roomRules)}" class="card-subtitle-text">
+                        Belum ada aturan otomatisasi untuk ruangan ini.
+                        <a th:href="@{/automation}">Buat aturan sekarang</a>.
+                    </div>
+                    <div th:unless="${#lists.isEmpty(roomRules)}" class="live-device-list" id="liveRuleList">
+                        <div th:each="r : ${roomRules}" class="live-device-row"
+                             th:attr="data-live-rule-id=${r.ruleId}">
+                            <div>
+                                <div style="font-weight:600; font-size:0.9rem;" th:text="${r.ruleName}">AC Otomatis</div>
+                                <div class="card-subtitle-text">
+                                    <span class="code-pill" th:text="${r.condition}">TEMPERATURE > 30</span>
+                                    &rarr;
+                                    <span th:text="${r.action == 'TURN_OFF' ? 'Matikan' : 'Nyalakan'}">Nyalakan</span>
+                                </div>
+                            </div>
+                            <span data-rule-match-badge class="badge"
+                                  th:classappend="${!r.active} ? 'badge-neutral' : (${r.matchedNow} ? 'badge-purple' : 'badge-neutral')"
+                                  th:text="${!r.active} ? 'Nonaktif' : (${r.matchedNow} ? 'Terpenuhi' : 'Siaga')">Siaga</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/sensors.js}"></script>
+</section>
+</body>
+</html>

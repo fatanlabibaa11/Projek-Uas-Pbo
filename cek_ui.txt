@@ -1,0 +1,754 @@
+﻿
+===== DashboardController.java =====
+
+package com.smarthome.d02.controller;
+
+import com.smarthome.d02.service.DashboardService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+/**
+ * Controller untuk halaman utama Dashboard SmartHome Hub D02 (KF-01).
+ */
+@Controller
+public class DashboardController {
+
+    private final DashboardService dashboardService;
+
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
+    }
+
+    @GetMapping({"/", "/dashboard"})
+    public String showDashboard(Model model) {
+        model.addAttribute("summary", dashboardService.getDashboardSummary());
+        model.addAttribute("activeMenu", "dashboard");
+        model.addAttribute("pageTitle", "Dashboard");
+        model.addAttribute("breadcrumb", "Dashboard");
+        return "dashboard";
+    }
+}
+
+===== DeviceController.java =====
+
+package com.smarthome.d02.controller;
+
+import com.smarthome.d02.dto.DevicePowerRequest;
+import com.smarthome.d02.dto.DeviceResponseDto;
+import com.smarthome.d02.dto.DeviceSettingsRequest;
+import com.smarthome.d02.dto.RoomSummaryDto;
+import com.smarthome.d02.service.DeviceService;
+import com.smarthome.d02.service.RoomService;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+/**
+ * Controller halaman MVC (/devices) dan REST API (/api/devices/**) untuk kontrol perangkat pintar (KF-03).
+ */
+@Controller
+public class DeviceController {
+
+    private final DeviceService deviceService;
+    private final RoomService roomService;
+
+    public DeviceController(DeviceService deviceService, RoomService roomService) {
+        this.deviceService = deviceService;
+        this.roomService = roomService;
+    }
+
+    @GetMapping("/devices")
+    public String showDevicesPage(@RequestParam(required = false) Long roomId, Model model) {
+        List<RoomSummaryDto> rooms = roomService.getAllRooms();
+        RoomSummaryDto selectedRoom = null;
+        List<DeviceResponseDto> devices = List.of();
+
+        if (!rooms.isEmpty()) {
+            selectedRoom = roomId != null
+                    ? rooms.stream().filter(r -> r.roomId().equals(roomId)).findFirst().orElse(rooms.get(0))
+                    : rooms.get(0);
+            devices = deviceService.getDevicesByRoom(selectedRoom.roomId());
+        }
+
+        long activeCount = devices.stream().filter(DeviceResponseDto::status).count();
+
+        model.addAttribute("rooms", rooms);
+        model.addAttribute("selectedRoom", selectedRoom);
+        model.addAttribute("devices", devices);
+        model.addAttribute("activeCount", activeCount);
+        model.addAttribute("totalCount", devices.size());
+        model.addAttribute("activeMenu", "devices");
+        model.addAttribute("pageTitle", "Perangkat");
+        model.addAttribute("breadcrumb", "Perangkat");
+        return "devices";
+    }
+
+    @GetMapping("/api/devices")
+    @ResponseBody
+    public ResponseEntity<List<DeviceResponseDto>> getDevicesByRoomApi(@RequestParam Long roomId) {
+        return ResponseEntity.ok(deviceService.getDevicesByRoom(roomId));
+    }
+
+    @GetMapping("/api/devices/{id}")
+    @ResponseBody
+    public ResponseEntity<DeviceResponseDto> getDeviceByIdApi(@PathVariable Long id) {
+        return ResponseEntity.ok(deviceService.getDeviceById(id));
+    }
+
+    @PostMapping("/api/devices/{id}/power")
+    @ResponseBody
+    public ResponseEntity<DeviceResponseDto> toggleDevicePower(
+            @PathVariable Long id,
+            @Valid @RequestBody DevicePowerRequest request) {
+        return ResponseEntity.ok(deviceService.setDevicePower(id, Boolean.TRUE.equals(request.getStatus())));
+    }
+
+    @PatchMapping("/api/devices/{id}/settings")
+    @ResponseBody
+    public ResponseEntity<DeviceResponseDto> updateDeviceSettings(
+            @PathVariable Long id,
+            @RequestBody DeviceSettingsRequest request) {
+        return ResponseEntity.ok(deviceService.updateDeviceSettings(id, request));
+    }
+}
+
+===== PlaceholderPageController.java =====
+
+package com.smarthome.d02.controller;
+
+import java.util.List;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+/**
+ * Controller halaman dasar (placeholder) untuk modul-modul yang dijadwalkan pada tahap pengembangan berikutnya.
+ */
+@Controller
+public class PlaceholderPageController {
+
+    @GetMapping("/schedules")
+    public String schedulesPage(Model model) {
+        populatePlaceholder(
+                model,
+                "schedules",
+                "Jadwal",
+                "KF-04",
+                "Atur waktu menyala dan mati perangkat secara otomatis berdasarkan jadwal harian.",
+                "ScheduleService",
+                "Schedule & SmartDevice",
+                "Alpa / Tahap 2",
+                List.of(
+                        "Membuat, mengaktifkan, menonaktifkan, dan menghapus jadwal perangkat (misal 18.00 â†’ 06.00).",
+                        "Mendukung jadwal lintas tengah malam melalui metode Schedule.execute(LocalTime).",
+                        "Mencatat eksekusi jadwal otomatis ke ActivityHistoryService dengan sumber 'Jadwal'."
+                )
+        );
+        return "placeholder";
+    }
+
+    @GetMapping("/sensors")
+    public String sensorsPage(Model model) {
+        populatePlaceholder(
+                model,
+                "sensors",
+                "Simulasi sensor",
+                "KF-05",
+                "Ubah nilai suhu, intensitas cahaya, dan keberadaan orang secara virtual per ruangan.",
+                "SensorSimulationService",
+                "EnvironmentCondition & Room",
+                "Alpa / Tahap 2",
+                List.of(
+                        "Mengatur suhu (10â€“45 Â°C), intensitas cahaya (0â€“1.000 lx), dan status keberadaan orang per ruangan.",
+                        "Memicu evaluasi aturan otomatisasi otomatis melalui AutomationService.evaluateRulesForRoom(roomId).",
+                        "Menampilkan panel hasil evaluasi kondisi dan perubahan status perangkat."
+                )
+        );
+        return "placeholder";
+    }
+
+    @GetMapping("/automation")
+    public String automationPage(Model model) {
+        populatePlaceholder(
+                model,
+                "automation",
+                "Otomatisasi",
+                "KF-06",
+                "Susun aturan jikaâ€“maka berbasis sensor serta aktifkan mode hemat energi otomatis.",
+                "AutomationService",
+                "AutomationRule & EnergyMonitor",
+                "Alpa / Tahap 2",
+                List.of(
+                        "Membuat dan mengelola aturan berbasis kondisi sensor (contoh: jika suhu > 30 Â°C, nyalakan AC).",
+                        "Mengaktifkan mode hemat energi menggunakan EnergyMonitor.applyEnergySaving(devices).",
+                        "Mencatat setiap eksekusi aturan dan penghematan energi ke ActivityHistoryService."
+                )
+        );
+        return "placeholder";
+    }
+
+    @GetMapping("/energy")
+    public String energyPage(Model model) {
+        populatePlaceholder(
+                model,
+                "energy",
+                "Monitoring listrik",
+                "KF-07",
+                "Pantau grafik konsumsi energi (kWh), daya aktif (W), dan estimasi biaya pemakaian listrik.",
+                "EnergyService",
+                "EnergyMonitor & SmartDevice",
+                "Fais / Tahap 2",
+                List.of(
+                        "Menampilkan grafik penggunaan energi per periode waktu dan rincian per tipe perangkat.",
+                        "Memperluas EnergyService untuk menghitung kWh historis dan estimasi biaya berdasarkan tarif/kWh.",
+                        "Menyinkronkan ringkasan energi pada halaman Monitoring Listrik dengan kartu KPI Dashboard."
+                )
+        );
+        return "placeholder";
+    }
+
+    @GetMapping("/history")
+    public String historyPage(Model model) {
+        populatePlaceholder(
+                model,
+                "history",
+                "Riwayat aktivitas",
+                "KF-08",
+                "Telusuri seluruh log perubahan status perangkat, jadwal, otomatisasi, dan penghematan energi.",
+                "ActivityHistoryService",
+                "ActivityHistory",
+                "Fais / Tahap 2",
+                List.of(
+                        "Menampilkan tabel riwayat aktivitas lengkap dengan filter periode, sumber, dan ruangan.",
+                        "Memanfaatkan pencatatan real-time yang sudah terhubung dari kontrol manual tahap pertama.",
+                        "Menyediakan paginasi dan tampilan responsif pada perangkat desktop maupun ponsel."
+                )
+        );
+        return "placeholder";
+    }
+
+    private void populatePlaceholder(
+            Model model,
+            String activeMenu,
+            String pageTitle,
+            String requirementCode,
+            String description,
+            String serviceContract,
+            String domainModels,
+            String ownerNote,
+            List<String> plannedCapabilities) {
+        model.addAttribute("activeMenu", activeMenu);
+        model.addAttribute("pageTitle", pageTitle);
+        model.addAttribute("breadcrumb", pageTitle);
+        model.addAttribute("requirementCode", requirementCode);
+        model.addAttribute("featureDescription", description);
+        model.addAttribute("serviceContract", serviceContract);
+        model.addAttribute("domainModels", domainModels);
+        model.addAttribute("ownerNote", ownerNote);
+        model.addAttribute("plannedCapabilities", plannedCapabilities);
+    }
+}
+
+===== RoomController.java =====
+
+package com.smarthome.d02.controller;
+
+import com.smarthome.d02.dto.RoomFormDto;
+import com.smarthome.d02.exception.ResourceNotFoundException;
+import com.smarthome.d02.exception.ValidationException;
+import com.smarthome.d02.service.RoomService;
+import jakarta.validation.Valid;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * Controller MVC untuk manajemen ruangan (KF-02: Tambah, Ubah, Hapus ruangan).
+ */
+@Controller
+@RequestMapping("/rooms")
+public class RoomController {
+
+    private final RoomService roomService;
+
+    public RoomController(RoomService roomService) {
+        this.roomService = roomService;
+    }
+
+    @GetMapping
+    public String listRooms(Model model) {
+        model.addAttribute("rooms", roomService.getAllRooms());
+        if (!model.containsAttribute("roomForm")) {
+            model.addAttribute("roomForm", new RoomFormDto());
+        }
+        model.addAttribute("activeMenu", "rooms");
+        model.addAttribute("pageTitle", "Ruangan");
+        model.addAttribute("breadcrumb", "Ruangan");
+        return "rooms";
+    }
+
+    @PostMapping
+    public String createRoom(
+            @Valid @ModelAttribute("roomForm") RoomFormDto roomForm,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Nama ruangan tidak valid.";
+            redirectAttributes.addFlashAttribute("errorMessage", message);
+            return "redirect:/rooms";
+        }
+        try {
+            var created = roomService.createRoom(roomForm);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Ruangan '" + created.roomName() + "' berhasil ditambahkan.");
+        } catch (ValidationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/rooms";
+    }
+
+    @PostMapping("/{id}/edit")
+    public String updateRoom(
+            @PathVariable Long id,
+            @Valid @ModelAttribute RoomFormDto roomForm,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Nama ruangan tidak valid.";
+            redirectAttributes.addFlashAttribute("errorMessage", message);
+            return "redirect:/rooms";
+        }
+        try {
+            var updated = roomService.updateRoom(id, roomForm);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Ruangan berhasil diperbarui menjadi '" + updated.roomName() + "'.");
+        } catch (ValidationException | ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/rooms";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteRoom(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            roomService.deleteRoom(id);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Ruangan dan perangkat terkait berhasil dihapus.");
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/rooms";
+    }
+}
+
+===== icons.html =====
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<svg th:fragment="brand-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 10.5 12 3l9 7.5"></path>
+    <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+    <path d="M9 21v-6h6v6"></path>
+</svg>
+
+<svg th:fragment="dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+</svg>
+
+<svg th:fragment="rooms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path>
+    <path d="M9 21V13h6v8"></path>
+</svg>
+
+<svg th:fragment="devices" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 22v-5"></path>
+    <path d="M9 8V2"></path>
+    <path d="M15 8V2"></path>
+    <path d="M18 8v5a6 6 0 0 1-12 0V8z"></path>
+</svg>
+
+<svg th:fragment="schedules" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="M12 7v5l3 2"></path>
+</svg>
+
+<svg th:fragment="sensors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 21v-7"></path>
+    <path d="M4 10V3"></path>
+    <path d="M12 21v-9"></path>
+    <path d="M12 8V3"></path>
+    <path d="M20 21v-5"></path>
+    <path d="M20 12V3"></path>
+    <path d="M2 14h4"></path>
+    <path d="M10 8h4"></path>
+    <path d="M18 16h4"></path>
+</svg>
+
+<svg th:fragment="automation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M13 2 4 14h7l-1 8 9-12h-7z"></path>
+</svg>
+
+<svg th:fragment="energy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 20V14"></path>
+    <path d="M10 20V9"></path>
+    <path d="M16 20V4"></path>
+    <path d="M22 20H2"></path>
+</svg>
+
+<svg th:fragment="history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M8 6h13"></path>
+    <path d="M8 12h13"></path>
+    <path d="M8 18h13"></path>
+    <path d="M3 6h.01"></path>
+    <path d="M3 12h.01"></path>
+    <path d="M3 18h.01"></path>
+</svg>
+
+<svg th:fragment="menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 6h16"></path>
+    <path d="M4 12h16"></path>
+    <path d="M4 18h16"></path>
+</svg>
+
+<svg th:fragment="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 5v14"></path>
+    <path d="M5 12h14"></path>
+</svg>
+
+<svg th:fragment="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M18 6 6 18"></path>
+    <path d="m6 6 12 12"></path>
+</svg>
+
+<svg th:fragment="lamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18h6"></path>
+    <path d="M10 22h4"></path>
+    <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
+</svg>
+
+<svg th:fragment="ac" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="4" width="20" height="9" rx="2"></rect>
+    <path d="M6 13v-2h12v2"></path>
+    <path d="M8 17c0 1.5-1 2.5-1 3.5"></path>
+    <path d="M12 17c0 1.5-1 2.5-1 3.5"></path>
+    <path d="M16 17c0 1.5-1 2.5-1 3.5"></path>
+</svg>
+
+<svg th:fragment="fan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"></path>
+    <circle cx="12" cy="12" r="1"></circle>
+</svg>
+
+<svg th:fragment="tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="5" width="20" height="13" rx="2"></rect>
+    <path d="M8 21h8"></path>
+    <path d="M12 18v3"></path>
+</svg>
+</body>
+</html>
+
+===== layout.html =====
+
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' â€” SmartHome Hub D02'">SmartHome Hub D02</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/components.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="appSidebar" class="sidebar" aria-label="Navigasi utama">
+        <a th:href="@{/}" class="sidebar-brand">
+            <span class="brand-mark">
+                <svg width="20" height="20" th:replace="~{fragments/icons :: brand-home}"></svg>
+            </span>
+            <span>
+                <span class="brand-title">SmartHome</span>
+                <span class="brand-subtitle">HUB / D02</span>
+            </span>
+        </a>
+
+        <div class="sidebar-section-label">RUMAH VIRTUAL</div>
+
+        <nav class="sidebar-nav">
+            <a th:href="@{/}" class="nav-item" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: dashboard}"></svg>
+                    <span>Dashboard</span>
+                </span>
+            </a>
+
+            <a th:href="@{/rooms}" class="nav-item" th:classappend="${activeMenu == 'rooms'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: rooms}"></svg>
+                    <span>Ruangan</span>
+                </span>
+            </a>
+
+            <a th:href="@{/devices}" class="nav-item" th:classappend="${activeMenu == 'devices'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: devices}"></svg>
+                    <span>Perangkat</span>
+                </span>
+            </a>
+
+            <a th:href="@{/schedules}" class="nav-item" th:classappend="${activeMenu == 'schedules'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: schedules}"></svg>
+                    <span>Jadwal</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/sensors}" class="nav-item" th:classappend="${activeMenu == 'sensors'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: sensors}"></svg>
+                    <span>Simulasi sensor</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/automation}" class="nav-item" th:classappend="${activeMenu == 'automation'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: automation}"></svg>
+                    <span>Otomatisasi</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/energy}" class="nav-item" th:classappend="${activeMenu == 'energy'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: energy}"></svg>
+                    <span>Monitoring listrik</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/history}" class="nav-item" th:classappend="${activeMenu == 'history'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: history}"></svg>
+                    <span>Riwayat aktivitas</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sim-status">
+                <span class="sim-dot" aria-hidden="true"></span>
+                <span>Simulasi lokal</span>
+            </div>
+            <div class="sim-meta">D02 / Fondasi Tahap 1</div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" data-open-sidebar aria-label="Buka menu navigasi">
+                    <svg width="20" height="20" th:replace="~{fragments/icons :: menu}"></svg>
+                </button>
+                <div class="breadcrumb">
+                    <span>Rumah saya</span>
+                    <span>/</span>
+                    <span class="breadcrumb-current" th:text="${breadcrumb}">Dashboard</span>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span class="env-pill">Data virtual</span>
+            </div>
+        </header>
+
+        <main class="content-container" th:insert="${content}"></main>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Navigasi cepat ponsel">
+        <a th:href="@{/}" class="mobile-nav-link" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: dashboard}"></svg>
+            <span>Ringkas</span>
+        </a>
+        <a th:href="@{/rooms}" class="mobile-nav-link" th:classappend="${activeMenu == 'rooms'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: rooms}"></svg>
+            <span>Ruang</span>
+        </a>
+        <a th:href="@{/devices}" class="mobile-nav-link" th:classappend="${activeMenu == 'devices'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: devices}"></svg>
+            <span>Perangkat</span>
+        </a>
+        <button type="button" class="mobile-nav-link" data-open-sidebar aria-label="Buka semua menu">
+            <svg th:replace="~{fragments/icons :: history}"></svg>
+            <span>Menu</span>
+        </button>
+    </nav>
+</div>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+
+===== dashboard.html =====
+
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Ringkasan kondisi rumah, perangkat aktif, suhu ruangan, dan penggunaan listrik.</p>
+        </div>
+        <a th:href="@{/devices}" class="btn btn-primary">Kontrol perangkat</a>
+    </div>
+
+    <div class="kpi-grid">
+        <article class="card kpi-card">
+            <div class="kpi-label">Perangkat aktif</div>
+            <div class="kpi-value" th:text="${summary.activeDevices + ' / ' + summary.totalDevices}">0 / 0</div>
+            <div class="kpi-meta" th:text="'Dari ' + ${summary.totalRooms} + ' ruangan'">Dari 0 ruangan</div>
+        </article>
+
+        <article class="card kpi-card">
+            <div class="kpi-label">Rata-rata suhu</div>
+            <div class="kpi-value"
+                 th:text="${summary.averageTemperature != null} ? ${#numbers.formatDecimal(summary.averageTemperature, 1, 'POINT', 1, 'COMMA') + ' Â°C'} : 'â€”'">
+                28,0 Â°C
+            </div>
+            <div class="kpi-meta"
+                 th:text="${summary.averageTemperature != null} ? 'Sensor lingkungan ruangan' : 'Belum ada data ruangan'">
+                Sensor lingkungan ruangan
+            </div>
+        </article>
+
+        <article class="card kpi-card">
+            <div class="kpi-label">Ringkasan listrik</div>
+            <div class="kpi-value"
+                 th:text="${#numbers.formatDecimal(summary.energySummary.estimatedDailyKwh, 1, 'POINT', 2, 'COMMA') + ' kWh'}">
+                0,00 kWh
+            </div>
+            <div class="kpi-meta"
+                 th:text="'Daya aktif ' + ${#numbers.formatDecimal(summary.energySummary.totalActiveWatt, 1, 'POINT', 0, 'COMMA')} + ' W Â· Estimasi Rp' + ${#numbers.formatInteger(summary.energySummary.estimatedDailyCost, 1, 'POINT')}">
+                Daya aktif 0 W Â· Estimasi Rp0
+            </div>
+        </article>
+    </div>
+
+    <div class="dashboard-split">
+        <article class="card">
+            <div class="card-header">
+                <h2 class="card-title">Kondisi ruangan</h2>
+                <a th:href="@{/rooms}" class="card-link">Lihat ruangan</a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(summary.rooms)}" class="empty-state">
+                <p class="empty-state-title">Belum ada ruangan</p>
+                <p class="empty-state-desc">Tambahkan ruangan pertama Anda untuk mulai mengelola perangkat dan kondisi rumah.</p>
+                <a th:href="@{/rooms}" class="btn btn-primary">+ Tambah ruangan</a>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(summary.rooms)}" class="room-summary-list">
+                <div class="room-summary-row" th:each="room : ${summary.rooms}">
+                    <a th:href="@{/devices(roomId=${room.roomId})}" class="room-summary-name" th:text="${room.roomName}">Ruang tamu</a>
+                    <span class="room-summary-temp"
+                          th:text="${#numbers.formatDecimal(room.temperature, 1, 'POINT', 1, 'COMMA') + ' Â°C'}">30,0 Â°C</span>
+                    <span class="badge"
+                          th:classappend="${room.personPresent} ? 'badge-blue' : 'badge-neutral'"
+                          th:text="${room.personPresent} ? 'Ada orang' : 'Kosong'">Ada orang</span>
+                    <span class="room-summary-active"
+                          th:text="${room.activeDevices + ' / ' + room.totalDevices + ' aktif'}">2 / 3 aktif</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-header">
+                <h2 class="card-title">Mode hemat energi</h2>
+                <span class="badge badge-neutral">Tahap 2</span>
+            </div>
+            <p class="page-subtitle" style="margin-top: 0; margin-bottom: 16px;">
+                Kontrak otomatisasi dan penghematan daya otomatis siap dilanjutkan pada tahap pengembangan berikutnya.
+            </p>
+            <div class="dev-meta-box" style="margin-bottom: 16px;">
+                <div class="dev-meta-label">Tarif simulasi listrik</div>
+                <div class="dev-meta-value"
+                     th:text="'Rp' + ${#numbers.formatInteger(summary.energySummary.tariffPerKwh, 1, 'POINT')} + ' / kWh'">
+                    Rp1.500 / kWh
+                </div>
+            </div>
+            <a th:href="@{/automation}" class="btn btn-secondary" style="width: 100%;">Pengaturan otomatisasi</a>
+        </article>
+    </div>
+
+    <article class="card">
+        <div class="card-header">
+            <h2 class="card-title">Aktivitas terbaru</h2>
+            <a th:href="@{/history}" class="card-link">Lihat riwayat</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(summary.recentActivities)}" class="empty-state" style="padding: 24px 12px;">
+            <p class="empty-state-desc" style="margin-bottom: 0;">Belum ada aktivitas perangkat yang tercatat.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(summary.recentActivities)}" class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Aktivitas</th>
+                    <th>Ruangan</th>
+                    <th>Sumber</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${summary.recentActivities}">
+                    <td class="time-cell" th:text="${#temporals.format(item.activityTime, 'HH.mm')}">18.00</td>
+                    <td th:text="${item.description}">AC kamar tidur diatur ke 24 Â°C</td>
+                    <td th:text="${item.roomName}">Kamar tidur</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${item.activityType == 'AUTOMATION'} ? 'badge-purple' : (${item.activityType == 'SCHEDULE'} ? 'badge-blue' : (${item.activityType == 'ENERGY_SAVING'} ? 'badge-success' : 'badge-neutral'))"
+                              th:text="${item.sourceLabel}">Manual</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+</body>
+</html>

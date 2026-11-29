@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <link rel="stylesheet" th:href="@{/css/phase2.css}">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Jadwal Perangkat</h1>
+            <p class="page-subtitle">Atur waktu menyala dan mati otomatis untuk setiap perangkat pintar di rumah Anda.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-modal-open="addScheduleModal"
+                th:disabled="${#lists.isEmpty(devices)}">
+            + Tambah Jadwal
+        </button>
+    </div>
+
+    <div th:if="${successMessage}" class="alert-banner is-success" role="status">
+        <span th:text="${successMessage}">Berhasil</span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
+    </div>
+    <div th:if="${errorMessage}" class="alert-banner is-error" role="alert">
+        <span th:text="${errorMessage}">Terjadi kesalahan</span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
+    </div>
+
+    <!-- Ringkasan -->
+    <div class="stats-strip">
+        <div class="card stat-mini">
+            <span class="stat-mini-label">Total Jadwal</span>
+            <span class="stat-mini-value" th:text="${totalSchedules}">0</span>
+        </div>
+        <div class="card stat-mini">
+            <span class="stat-mini-label">Jadwal Aktif</span>
+            <span class="stat-mini-value" id="activeScheduleCount" th:text="${activeSchedules}">0</span>
+        </div>
+        <div class="card stat-mini">
+            <span class="stat-mini-label">Berulang Harian</span>
+            <span class="stat-mini-value" th:text="${repeatSchedules}">0</span>
+        </div>
+    </div>
+
+    <!-- Panel Simulasi Eksekusi Jadwal -->
+    <div class="card sim-exec-card">
+        <div>
+            <h2 class="card-title-text">Uji Eksekusi Jadwal</h2>
+            <p class="card-subtitle-text">Simulasikan waktu tertentu untuk mengeksekusi seluruh jadwal aktif secara instan.</p>
+        </div>
+        <form th:action="@{/schedules/execute}" method="post" class="sim-exec-form">
+            <label for="simTimeInput" class="form-label" style="margin:0;">Waktu Uji</label>
+            <input id="simTimeInput" name="simTime" type="time" class="form-control"
+                   th:value="${defaultSimTime}" style="width:140px;" required>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnUseCurrentTime">Sekarang</button>
+            <button type="submit" class="btn btn-primary btn-sm">Jalankan Jadwal</button>
+        </form>
+    </div>
+
+    <!-- Filter -->
+    <div th:unless="${#lists.isEmpty(schedules)}" class="filter-bar">
+        <div class="filter-controls">
+            <div class="form-group">
+                <label for="filterScheduleRoom" class="form-label">Filter Ruangan</label>
+                <select id="filterScheduleRoom" class="form-control">
+                    <option value="">Semua Ruangan</option>
+                    <option th:each="r : ${rooms}" th:value="${r.roomId}" th:text="${r.roomName}">Ruangan</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="filterScheduleStatus" class="form-label">Status Jadwal</label>
+                <select id="filterScheduleStatus" class="form-control">
+                    <option value="">Semua Status</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
+                </select>
+            </div>
+        </div>
+        <span class="badge badge-purple" id="visibleScheduleCounter"
+              th:text="${totalSchedules + ' jadwal ditampilkan'}">0 jadwal ditampilkan</span>
+    </div>
+
+    <!-- Empty State -->
+    <div th:if="${#lists.isEmpty(schedules)}" class="card empty-state">
+        <p class="empty-state-title">Belum ada jadwal perangkat</p>
+        <p class="empty-state-desc">Tambahkan jadwal baru agar lampu, AC, kipas, atau TV dapat menyala dan mati otomatis sesuai waktu pilihan Anda.</p>
+        <button type="button" class="btn btn-primary" data-modal-open="addScheduleModal"
+                th:disabled="${#lists.isEmpty(devices)}">Buat Jadwal Pertama</button>
+    </div>
+
+    <!-- Grid Kartu Jadwal -->
+    <div th:unless="${#lists.isEmpty(schedules)}" class="item-grid" id="scheduleGrid">
+        <article th:each="s : ${schedules}"
+                 class="card schedule-card"
+                 th:classappend="${!s.active} ? ' is-inactive'"
+                 data-schedule-card
+                 th:attr="data-schedule-id=${s.scheduleId},data-room-id=${s.roomId},data-active=${s.active}">
+
+            <div class="card-top-row">
+                <div class="card-title-group">
+                    <div class="icon-box icon-box-sm">
+                        <svg th:if="${s.deviceType == 'LAMP'}" width="20" height="20" th:replace="~{fragments/icons :: lamp}"></svg>
+                        <svg th:if="${s.deviceType == 'AC'}" width="20" height="20" th:replace="~{fragments/icons :: ac}"></svg>
+                        <svg th:if="${s.deviceType == 'FAN'}" width="20" height="20" th:replace="~{fragments/icons :: fan}"></svg>
+                        <svg th:if="${s.deviceType == 'TV'}" width="20" height="20" th:replace="~{fragments/icons :: tv}"></svg>
+                    </div>
+                    <div>
+                        <h3 class="card-title-text" th:text="${s.deviceName}">Lampu Ruang Tamu</h3>
+                        <div class="card-subtitle-text" th:text="${s.roomName}">Ruang Tamu</div>
+                    </div>
+                </div>
+
+                <label class="toggle-switch">
+                    <input type="checkbox"
+                           data-schedule-toggle
+                           th:checked="${s.active}"
+                           th:attr="data-schedule-id=${s.scheduleId},aria-label='Aktifkan jadwal ' + ${s.deviceName}">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="time-window-box">
+                <div class="time-point">
+                    <span class="time-point-label">Menyala</span>
+                    <span class="time-point-value" th:text="${s.onTime}">18:00</span>
+                </div>
+                <span class="time-arrow">&rarr;</span>
+                <div class="time-point" style="text-align:right;">
+                    <span class="time-point-label">Mati</span>
+                    <span class="time-point-value" th:text="${s.offTime}">06:00</span>
+                </div>
+            </div>
+
+            <div class="meta-badges">
+                <span data-schedule-status-badge class="badge"
+                      th:classappend="${s.active} ? 'badge-success' : 'badge-neutral'"
+                      th:text="${s.active} ? 'Jadwal Aktif' : 'Nonaktif'">Jadwal Aktif</span>
+                <span class="badge"
+                      th:classappend="${s.repeatDaily} ? 'badge-purple' : 'badge-neutral'"
+                      th:text="${s.repeatDaily} ? 'Ulang Harian' : 'Sekali Jalan'">Ulang Harian</span>
+                <span th:if="${s.overnight}" class="badge badge-info">Lintas Hari</span>
+                <span class="badge"
+                      th:classappend="${s.deviceCurrentlyOn} ? 'badge-success' : 'badge-neutral'"
+                      th:text="${s.deviceCurrentlyOn} ? 'Perangkat: Menyala' : 'Perangkat: Mati'">Perangkat: Mati</span>
+            </div>
+
+            <div class="card-actions-footer">
+                <button type="button" class="btn btn-secondary btn-sm"
+                        data-edit-schedule
+                        th:attr="data-id=${s.scheduleId},
+                                 data-device-id=${s.deviceId},
+                                 data-on-time=${s.onTime},
+                                 data-off-time=${s.offTime},
+                                 data-active=${s.active},
+                                 data-repeat=${s.repeatDaily}">
+                    Edit
+                </button>
+                <button type="button" class="btn btn-danger btn-sm"
+                        data-delete-schedule
+                        th:attr="data-id=${s.scheduleId},
+                                 data-device-name=${s.deviceName},
+                                 data-window=${s.onTime + ' - ' + s.offTime}">
+                    Hapus
+                </button>
+            </div>
+        </article>
+    </div>
+
+    <!-- Modal Tambah Jadwal -->
+    <div class="modal-backdrop" id="addScheduleModal" role="dialog" aria-modal="true" aria-labelledby="addScheduleTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="addScheduleTitle">Tambah Jadwal Baru</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <form th:action="@{/schedules}" method="post" id="addScheduleForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="addDeviceId" class="form-label">Perangkat Target</label>
+                        <select id="addDeviceId" name="deviceId" class="form-control" required>
+                            <option value="">-- Pilih Perangkat --</option>
+                            <option th:each="d : ${devices}"
+                                    th:value="${d.deviceId}"
+                                    th:text="${d.roomName + ' — ' + d.deviceName}">
+                                Ruang Tamu — Lampu
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="addOnTime" class="form-label">Waktu Menyala</label>
+                            <input id="addOnTime" name="onTime" type="time" class="form-control" value="18:00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="addOffTime" class="form-label">Waktu Mati</label>
+                            <input id="addOffTime" name="offTime" type="time" class="form-control" value="06:00" required>
+                        </div>
+                    </div>
+                    <p id="addScheduleHint" class="card-subtitle-text" style="margin-bottom:12px;">
+                        Tips: Jadwal lintas tengah malam (misal 18:00 ke 06:00) didukung penuh.
+                    </p>
+                    <label class="inline-check">
+                        <input type="checkbox" name="repeatDaily" value="true" checked>
+                        <span>Ulangi setiap hari</span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close>Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Jadwal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Jadwal -->
+    <div class="modal-backdrop" id="editScheduleModal" role="dialog" aria-modal="true" aria-labelledby="editScheduleTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="editScheduleTitle">Edit Jadwal</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <form method="post" id="editScheduleForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="editDeviceId" class="form-label">Perangkat Target</label>
+                        <select id="editDeviceId" name="deviceId" class="form-control" required>
+                            <option th:each="d : ${devices}"
+                                    th:value="${d.deviceId}"
+                                    th:text="${d.roomName + ' — ' + d.deviceName}">
+                                Ruang Tamu — Lampu
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="editOnTime" class="form-label">Waktu Menyala</label>
+                            <input id="editOnTime" name="onTime" type="time" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="editOffTime" class="form-label">Waktu Mati</label>
+                            <input id="editOffTime" name="offTime" type="time" class="form-control" required>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
+                        <label class="inline-check">
+                            <input type="checkbox" id="editRepeatDaily" name="repeatDaily" value="true">
+                            <span>Ulangi setiap hari</span>
+                        </label>
+                        <label class="inline-check">
+                            <input type="checkbox" id="editActive" name="active" value="true">
+                            <span>Jadwal aktif</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close>Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Hapus Jadwal -->
+    <div class="modal-backdrop" id="deleteScheduleModal" role="dialog" aria-modal="true" aria-labelledby="deleteScheduleTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deleteScheduleTitle">Hapus Jadwal</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <form method="post" id="deleteScheduleForm">
+                <div class="modal-body">
+                    <p id="deleteScheduleMessage">Apakah Anda yakin ingin menghapus jadwal ini?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-modal-close>Batal</button>
+                    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:src="@{/js/schedules.js}"></script>
+</section>
+</body>
+</html>

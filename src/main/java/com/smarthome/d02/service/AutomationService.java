@@ -1,26 +1,28 @@
 package com.smarthome.d02.service;
 
 import com.smarthome.d02.model.AutomationRule;
+import com.smarthome.d02.model.SmartDevice;
 import java.util.List;
 
 /**
- * Kontrak layanan otomatisasi berbasis kondisi sensor dan mode hemat energi (KF-06)
- * untuk implementasi tahap berikutnya.
- * <p>
- * Panduan integrasi:
- * <ul>
- *   <li>Gunakan {@link AutomationRule#evaluate(com.smarthome.d02.model.EnvironmentCondition)} dan
- *       {@link AutomationRule#runAction()}.</li>
- *   <li>Bila mode hemat energi aktif, jalankan {@link com.smarthome.d02.model.EnergyMonitor#applyEnergySaving(List)}.</li>
- *   <li>Catat aksi yang dieksekusi via {@link ActivityHistoryService} dengan tipe {@code "AUTOMATION"}
- *       atau {@code "ENERGY_SAVING"}.</li>
- * </ul>
+ * Kontrak layanan otomatisasi berbasis kondisi sensor dan mode hemat energi (KF-06).
  */
 public interface AutomationService {
 
     List<AutomationRule> getAllRules();
 
+    AutomationRule getRuleById(Long ruleId);
+
     AutomationRule createRule(String ruleName, String condition, String action, Long roomId, List<Long> targetDeviceIds);
+
+    AutomationRule updateRule(
+            Long ruleId,
+            String ruleName,
+            String condition,
+            String action,
+            Long roomId,
+            List<Long> targetDeviceIds,
+            boolean active);
 
     AutomationRule toggleRule(Long ruleId, boolean active);
 
@@ -31,4 +33,6 @@ public interface AutomationService {
     boolean isEnergySavingModeActive();
 
     void setEnergySavingMode(boolean active);
+
+    List<SmartDevice> applyEnergySavingNow();
 }
