@@ -1,0 +1,29 @@
+# Compiled & build output
+/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Local H2 file database
+/data/
+*.mv.db
+*.trace.db
+
+# Maven wrapper binary (only-script downloads on demand)
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
