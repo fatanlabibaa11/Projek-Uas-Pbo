@@ -22,7 +22,12 @@ public class DashboardController {
 
     @GetMapping({"/", "/dashboard"})
     public String showDashboard(Model model) {
-        model.addAttribute("summary", dashboardService.getDashboardSummary());
+        var summary = dashboardService.getDashboardSummary();
+        model.addAttribute("summary", summary);
+        model.addAttribute("maxDashboardTrendKwh", summary.energyReport().trend().stream()
+                .mapToDouble(point -> point.energyKwh())
+                .max()
+                .orElse(0.0));
         model.addAttribute("activeMenu", "dashboard");
         model.addAttribute("pageTitle", "Dashboard");
         model.addAttribute("breadcrumb", "Dashboard");

@@ -37,7 +37,7 @@ Dokumen ini menjelaskan kontrak **model**, **repository**, **service**, **endpoi
   - `GET /rooms` → `rooms.html`
   - `POST /rooms`, `POST /rooms/{id}/edit`, `POST /rooms/{id}/delete`
   - `GET /devices` (`?roomId={id}`) → `devices.html`
-  - Placeholder Tahap 2: `GET /schedules`, `GET /sensors`, `GET /automation`, `GET /energy`, `GET /history`
+  - Fitur Tahap 2 aktif: `GET /schedules`, `GET /sensors`, `GET /automation`, `GET /energy`, `GET /history`
 - **REST API Perangkat:**
   - `GET /api/devices?roomId={roomId}` → `List<DeviceResponseDto>`
   - `GET /api/devices/{id}` → `DeviceResponseDto`
@@ -73,20 +73,18 @@ Alpa bertanggung jawab atas modul **KF-04 (Jadwal)**, **KF-05 (Simulasi Sensor)*
 
 Fais bertanggung jawab atas modul **KF-07 (Monitoring Listrik)** dan **KF-08 (Riwayat Aktivitas)**:
 
-1. **Memperluas `EnergyService` & `EnergyServiceImpl` (KF-07):**
-   - `EnergyMonitor` sudah menyediakan perhitungan daya sesaat (`calculateUsage`), energi dalam kWh (`calculateUsageKwh`), dan estimasi biaya (`estimateCost`).
-   - Tambahkan method baru di `EnergyService` (misalnya breakdown energi per tipe perangkat `LAMP`, `AC`, `FAN`, `TV` serta simulasi grafik per periode `00–04` s.d. `20–24`) tanpa memecah kontrak `getEnergySummary()` yang dipakai `DashboardService`.
-   - Buat `EnergyController` untuk `GET /energy` (dan hapus route `/energy` di `PlaceholderPageController`).
-2. **Memperluas `ActivityHistoryService` & `ActivityHistoryServiceImpl` (KF-08):**
-   - Seluruh aksi manual dari `DeviceServiceImpl` dan `RoomServiceImpl` sudah otomatis tersimpan ke tabel `activity_histories`.
-   - Tambahkan query filter berdasarkan **periode** (`Hari ini`, `7 hari`, `Semua`), **sumber** (`MANUAL`, `SCHEDULE`, `AUTOMATION`, `ENERGY_SAVING`), dan **ruangan** pada `ActivityHistoryRepository` dan `ActivityHistoryService`.
-   - Buat `HistoryController` untuk `GET /history` (dan hapus route `/history` di `PlaceholderPageController`).
+1. **Monitoring listrik KF-07 sudah aktif:**
+   - `/energy` menyediakan tren harian/mingguan, daya (W), energi berdasarkan durasi status (kWh), biaya berdasarkan tarif, serta kontribusi perangkat.
+   - Tarif dapat disimpan dari UI. Snapshot status/daya disimpan pada aktivitas perangkat agar interval konsumsi dapat dihitung.
+2. **Riwayat KF-08 sudah aktif:**
+   - `/history` mendukung filter tanggal, sumber, ruangan, dan perangkat.
+   - Aktivitas MANUAL, SCHEDULE, AUTOMATION, ENERGY_SAVING, dan SYSTEM ditampilkan dengan snapshot identitas.
 
 ---
 
 ## 5. Konvensi UI & Git Tim
 
 - **UI Konsisten:** Selalu gunakan `th:replace="~{fragments/layout :: shell(~{::section})}"`, kelas komponen dari `components.css` (`.card`, `.btn`, `.badge`, `.toggle-switch`, `.data-table`), CSS variables dari `tokens.css`, dan ikon SVG dari `fragments/icons.html`. Hindari pemakaian emoji sebagai ikon UI.
-- **Badge Tag Navigasi:** Saat suatu halaman selesai dipindahkan dari `PlaceholderPageController`, hapus `<span class="nav-dev-tag">Tahap 2</span>` untuk menu tersebut pada `fragments/layout.html`.
+- **Badge Tag Navigasi:** Tag pengembangan menu monitoring listrik dan riwayat sudah dihapus setelah halaman aktif.
 - **Database Lokal:** Jangan pernah melakukan commit terhadap folder `/data/` (`*.mv.db`, `*.trace.db`).
 - **Alur Branch Git:** Buat branch fitur masing-masing (mis. `feature/scheduling-automation` dan `feature/energy-history`) dari branch fondasi yang sudah disetujui, lalu ajukan Pull Request sebelum merge ke `main`.

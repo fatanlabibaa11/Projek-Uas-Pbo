@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isOn = Boolean(data.status);
 
         card.classList.toggle('is-on', isOn);
+        card.setAttribute('aria-busy', 'false');
         if (powerCheckbox) {
             powerCheckbox.checked = isOn;
         }
@@ -61,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (data.deviceType === 'FAN' && data.speed !== null) {
             const label = card.querySelector('[data-value-label]');
             if (label) label.textContent = `Level ${data.speed}`;
+            card.dataset.deviceSpeed = String(data.speed);
             card.querySelectorAll('[data-fan-speed]').forEach((btn) => {
                 const btnLevel = Number(btn.getAttribute('data-fan-speed'));
                 btn.classList.toggle('is-selected', btnLevel === data.speed);
@@ -75,24 +77,45 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (label) label.textContent = `Channel ${data.channel}`;
         }
+        if (data.deviceType === 'AC' && data.temperature !== null) {
+            const indicator = card.querySelector('[data-ac-indicator]');
+            if (indicator) indicator.style.setProperty('--ac-progress', `${((data.temperature - 16) / 14) * 100}%`);
+        }
+        if (data.deviceType === 'LAMP' && data.brightness !== null) {
+            card.style.setProperty('--lamp-glow', `${2 + data.brightness * 0.08}px`);
+            card.dataset.brightness = String(data.brightness);
+        }
 
         refreshActiveCounter();
     }
 
-    async function sendJsonRequest(url, method, body) {
-        const response = await fetch(url, {
-            method,
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify(body)
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            throw new Error(payload.message || 'Gagal memperbarui perangkat.');
+    async function sendJsonRequest(url, method, body, card) {
+        const skeleton = document.createElement('span');
+        skeleton.className = 'device-loading-skeleton';
+        skeleton.setAttribute('role', 'status');
+        skeleton.setAttribute('aria-label', 'Memperbarui status perangkat');
+        card.appendChild(skeleton);
+        card.classList.add('is-loading');
+        card.setAttribute('aria-busy', 'true');
+        try {
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(body)
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(payload.message || 'Gagal memperbarui perangkat.');
+            }
+            return payload;
+        } finally {
+            skeleton.remove();
+            card.classList.remove('is-loading');
+            card.setAttribute('aria-busy', 'false');
         }
-        return payload;
     }
 
     // Power ON/OFF toggle
@@ -106,7 +129,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const updated = await sendJsonRequest(
                     `/api/devices/${deviceId}/power`,
                     'POST',
-                    { status: targetState }
+                    { status: targetState },
+                    card
                 );
                 applyDeviceStateToCard(card, updated);
                 window.SmartHomeUI.showToast(
@@ -141,7 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const updated = await sendJsonRequest(
                     `/api/devices/${deviceId}/settings`,
                     'PATCH',
-                    { [settingKey]: numericValue }
+                    { [settingKey]: numericValue },
+                    card
                 );
                 applyDeviceStateToCard(card, updated);
                 window.SmartHomeUI.showToast(`${updated.deviceName} diperbarui (${updated.controlSummary}).`);
@@ -181,7 +206,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const updated = await sendJsonRequest(
                     `/api/devices/${deviceId}/settings`,
                     'PATCH',
-                    { speed: level }
+                    { speed: level },
+                    card
                 );
                 applyDeviceStateToCard(card, updated);
                 window.SmartHomeUI.showToast(`${updated.deviceName} diatur ke Level ${updated.speed}.`);
@@ -204,7 +230,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const updated = await sendJsonRequest(
                     `/api/devices/${deviceId}/settings`,
                     'PATCH',
-                    { channel: channelVal }
+                    { channel: channelVal },
+                    card
                 );
                 applyDeviceStateToCard(card, updated);
                 window.SmartHomeUI.showToast(`${updated.deviceName} diatur ke Channel ${updated.channel}.`);

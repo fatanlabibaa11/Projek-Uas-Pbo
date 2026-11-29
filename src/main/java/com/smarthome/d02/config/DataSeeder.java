@@ -77,6 +77,10 @@ public class DataSeeder implements CommandLineRunner {
                 "MANUAL", "TV ruang tamu diatur ke Channel 5", livingTv, null);
         h3.setActivityTime(now.minusHours(2));
 
-        activityHistoryRepository.saveAll(List.of(h1, h2, h3));
+        ActivityHistory kitchenLampBaseline = ActivityHistory.createRecord(
+                "SYSTEM", "Pemantauan energi dimulai untuk " + kitchenLamp.getDeviceName(), kitchenLamp, null);
+        kitchenLampBaseline.setActivityTime(now);
+
+        activityHistoryRepository.saveAll(List.of(h1, h2, h3, kitchenLampBaseline));
     }
 }

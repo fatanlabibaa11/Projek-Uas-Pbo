@@ -66,7 +66,8 @@ public class RoomServiceImpl implements RoomService {
         Room room = new Room(normalizedName);
         Room saved = roomRepository.save(room);
         activityHistoryService.recordSystemActivity(
-                "SYSTEM", "Ruangan '" + saved.getRoomName() + "' ditambahkan", saved.getRoomName());
+                "SYSTEM", "Ruangan '" + saved.getRoomName() + "' ditambahkan",
+                saved.getRoomName(), saved.getRoomId());
         return toSummaryDto(saved);
     }
 
@@ -87,7 +88,8 @@ public class RoomServiceImpl implements RoomService {
             activityHistoryService.recordSystemActivity(
                     "SYSTEM",
                     "Nama ruangan '" + oldName + "' diubah menjadi '" + saved.getRoomName() + "'",
-                    saved.getRoomName());
+                    saved.getRoomName(),
+                    saved.getRoomId());
         }
         return toSummaryDto(saved);
     }
@@ -116,6 +118,18 @@ public class RoomServiceImpl implements RoomService {
                 if (history.getRoomNameSnapshot() == null || history.getRoomNameSnapshot().isBlank()) {
                     history.setRoomNameSnapshot(roomName);
                 }
+                if (history.getRoomIdSnapshot() == null) {
+                    history.setRoomIdSnapshot(roomId);
+                }
+                if (history.getDeviceIdSnapshot() == null) {
+                    history.setDeviceIdSnapshot(device.getDeviceId());
+                }
+                if (history.getDeviceNameSnapshot() == null) {
+                    history.setDeviceNameSnapshot(device.getDeviceName());
+                }
+                if (history.getDeviceTypeSnapshot() == null) {
+                    history.setDeviceTypeSnapshot(device.getDeviceType());
+                }
                 history.setDevice(null);
             }
         }
@@ -125,7 +139,8 @@ public class RoomServiceImpl implements RoomService {
         roomRepository.delete(room);
 
         activityHistoryService.recordSystemActivity(
-                "SYSTEM", "Ruangan '" + roomName + "' beserta perangkat di dalamnya dihapus", roomName);
+                "SYSTEM", "Ruangan '" + roomName + "' beserta perangkat di dalamnya dihapus",
+                roomName, roomId);
     }
 
     private String normalizeAndValidateName(String rawName) {

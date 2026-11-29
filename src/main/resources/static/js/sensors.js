@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const personButtons = document.querySelectorAll('[data-person-choice]');
     const runBtn = document.getElementById('btnRunSimulation');
     const resultLog = document.getElementById('simulationResultLog');
+    const automationFlow = document.querySelector('[data-automation-flow]');
 
     function updateDarkBadge(lux) {
         if (!darkBadge) return;
@@ -91,6 +92,11 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         const roomId = form.getAttribute('data-room-id');
         runBtn.disabled = true;
+        if (automationFlow) {
+            automationFlow.classList.add('is-running');
+            automationFlow.classList.remove('has-triggered');
+        }
+        document.querySelectorAll('[data-sensor-block]').forEach((block) => block.classList.add('is-updated'));
         const originalText = runBtn.textContent;
         runBtn.textContent = 'Mengevaluasi...';
 
@@ -147,32 +153,49 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
+            const changed = data.changedDevices || [];
+            const matched = data.matchedRuleNames || [];
+
             // Ringkasan hasil evaluasi
             if (resultLog) {
-                const changed = data.changedDevices || [];
-                const matched = data.matchedRuleNames || [];
-                let html = `<strong>Hasil Evaluasi (${data.temperature} °C, ${data.lightIntensity} lx, ${data.personPresent ? 'Ada Orang' : 'Kosong'}):</strong><ul>`;
+                resultLog.replaceChildren();
+                const heading = document.createElement('strong');
+                heading.textContent = `Hasil Evaluasi (${data.temperature} °C, ${data.lightIntensity} lx, ${data.personPresent ? 'Ada Orang' : 'Kosong'}):`;
+                resultLog.appendChild(heading);
+                const list = document.createElement('ul');
                 if (matched.length > 0) {
-                    html += `<li>Aturan terpenuhi: <strong>${matched.join(', ')}</strong></li>`;
+                    const item = document.createElement('li');
+                    item.textContent = `Aturan terpenuhi: ${matched.join(', ')}`;
+                    list.appendChild(item);
                 } else {
-                    html += `<li>Tidak ada aturan otomatisasi aktif yang kondisinya terpenuhi.</li>`;
+                    const item = document.createElement('li');
+                    item.textContent = 'Tidak ada aturan otomatisasi aktif yang kondisinya terpenuhi.';
+                    list.appendChild(item);
                 }
                 if (changed.length > 0) {
                     const summary = changed.map((c) => `${c.deviceName} → ${c.status ? 'Menyala' : 'Mati'}`).join(', ');
-                    html += `<li>Perubahan perangkat: <strong>${summary}</strong></li>`;
+                    const item = document.createElement('li');
+                    item.textContent = `Perubahan perangkat: ${summary}`;
+                    list.appendChild(item);
                 } else {
-                    html += `<li>Tidak ada perubahan status daya perangkat.</li>`;
+                    const item = document.createElement('li');
+                    item.textContent = 'Tidak ada perubahan status daya perangkat.';
+                    list.appendChild(item);
                 }
                 if (data.energySavingActive) {
-                    html += `<li>Mode Hemat Energi aktif dan telah dievaluasi sebagai prioritas akhir.</li>`;
+                    const item = document.createElement('li');
+                    item.textContent = 'Mode Hemat Energi aktif dan telah dievaluasi sebagai prioritas akhir.';
+                    list.appendChild(item);
                 }
-                html += '</ul>';
-                resultLog.innerHTML = html;
+                resultLog.appendChild(list);
                 resultLog.style.display = 'block';
             }
 
             if (window.SmartHomeUI) {
                 window.SmartHomeUI.showToast(data.message, 'success');
+            }
+            if (automationFlow) {
+                automationFlow.classList.toggle('has-triggered', matched.length > 0 || changed.length > 0);
             }
         } catch (err) {
             if (window.SmartHomeUI) {
@@ -181,6 +204,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             runBtn.disabled = false;
             runBtn.textContent = originalText;
+            if (automationFlow) automationFlow.classList.remove('is-running');
+            window.setTimeout(() => {
+                document.querySelectorAll('[data-sensor-block]').forEach((block) => block.classList.remove('is-updated'));
+            }, 500);
         }
     });
 });

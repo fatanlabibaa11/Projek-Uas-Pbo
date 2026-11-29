@@ -10,6 +10,7 @@
     <link rel="stylesheet" th:href="@{/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/css/base.css}">
     <link rel="stylesheet" th:href="@{/css/components.css}">
+    <link rel="stylesheet" th:href="@{/css/monitoring.css}">
 </head>
 <body>
 <div class="app-shell">
@@ -55,7 +56,6 @@
                     <svg th:replace="~{fragments/icons :: schedules}"></svg>
                     <span>Jadwal</span>
                 </span>
-                
             </a>
 
             <a th:href="@{/sensors}" class="nav-item" th:classappend="${activeMenu == 'sensors'} ? ' is-active'">
@@ -63,7 +63,6 @@
                     <svg th:replace="~{fragments/icons :: sensors}"></svg>
                     <span>Simulasi sensor</span>
                 </span>
-                
             </a>
 
             <a th:href="@{/automation}" class="nav-item" th:classappend="${activeMenu == 'automation'} ? ' is-active'">
@@ -71,7 +70,6 @@
                     <svg th:replace="~{fragments/icons :: automation}"></svg>
                     <span>Otomatisasi</span>
                 </span>
-                
             </a>
 
             <a th:href="@{/energy}" class="nav-item" th:classappend="${activeMenu == 'energy'} ? ' is-active'">
@@ -79,7 +77,6 @@
                     <svg th:replace="~{fragments/icons :: energy}"></svg>
                     <span>Monitoring listrik</span>
                 </span>
-                <span class="nav-dev-tag">Tahap 2</span>
             </a>
 
             <a th:href="@{/history}" class="nav-item" th:classappend="${activeMenu == 'history'} ? ' is-active'">
@@ -87,7 +84,6 @@
                     <svg th:replace="~{fragments/icons :: history}"></svg>
                     <span>Riwayat aktivitas</span>
                 </span>
-                <span class="nav-dev-tag">Tahap 2</span>
             </a>
         </nav>
 
@@ -96,7 +92,7 @@
                 <span class="sim-dot" aria-hidden="true"></span>
                 <span>Simulasi lokal</span>
             </div>
-            <div class="sim-meta">D02 / Fondasi Tahap 1</div>
+            <div class="sim-meta">D02 / Lokal</div>
         </div>
     </aside>
 

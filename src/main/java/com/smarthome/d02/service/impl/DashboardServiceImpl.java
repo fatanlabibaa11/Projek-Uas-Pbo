@@ -3,6 +3,7 @@ package com.smarthome.d02.service.impl;
 import com.smarthome.d02.dto.ActivityHistoryItemDto;
 import com.smarthome.d02.dto.DashboardSummaryDto;
 import com.smarthome.d02.dto.EnergySummaryDto;
+import com.smarthome.d02.dto.EnergyReportDto;
 import com.smarthome.d02.dto.RoomSummaryDto;
 import com.smarthome.d02.service.ActivityHistoryService;
 import com.smarthome.d02.service.DashboardService;
@@ -36,6 +37,7 @@ public class DashboardServiceImpl implements DashboardService {
     public DashboardSummaryDto getDashboardSummary() {
         List<RoomSummaryDto> rooms = roomService.getAllRooms();
         EnergySummaryDto energySummary = energyService.getEnergySummary();
+        EnergyReportDto energyReport = energyService.getEnergyReport("day");
         List<ActivityHistoryItemDto> recentActivities = activityHistoryService.getRecentActivities(5);
 
         int totalDevices = rooms.stream().mapToInt(RoomSummaryDto::totalDevices).sum();
@@ -57,6 +59,7 @@ public class DashboardServiceImpl implements DashboardService {
                 activeDevices,
                 averageTemperature,
                 energySummary,
+                energyReport,
                 rooms,
                 recentActivities
         );

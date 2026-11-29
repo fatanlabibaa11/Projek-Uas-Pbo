@@ -4,10 +4,12 @@ import com.smarthome.d02.exception.ResourceNotFoundException;
 import com.smarthome.d02.exception.ValidationException;
 import com.smarthome.d02.model.AutomationRule;
 import com.smarthome.d02.model.EnergyMonitor;
+import com.smarthome.d02.model.EnergySettings;
 import com.smarthome.d02.model.EnvironmentCondition;
 import com.smarthome.d02.model.Room;
 import com.smarthome.d02.model.SmartDevice;
 import com.smarthome.d02.repository.AutomationRuleRepository;
+import com.smarthome.d02.repository.EnergySettingsRepository;
 import com.smarthome.d02.repository.RoomRepository;
 import com.smarthome.d02.repository.SmartDeviceRepository;
 import com.smarthome.d02.service.ActivityHistoryService;
@@ -20,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +50,7 @@ public class AutomationServiceImpl implements AutomationService {
     private final AutomationRuleRepository automationRuleRepository;
     private final RoomRepository roomRepository;
     private final SmartDeviceRepository smartDeviceRepository;
+    private final EnergySettingsRepository energySettingsRepository;
     private final EnergyService energyService;
     private final ActivityHistoryService activityHistoryService;
 
@@ -56,13 +60,21 @@ public class AutomationServiceImpl implements AutomationService {
             AutomationRuleRepository automationRuleRepository,
             RoomRepository roomRepository,
             SmartDeviceRepository smartDeviceRepository,
+            EnergySettingsRepository energySettingsRepository,
             EnergyService energyService,
             ActivityHistoryService activityHistoryService) {
         this.automationRuleRepository = automationRuleRepository;
         this.roomRepository = roomRepository;
         this.smartDeviceRepository = smartDeviceRepository;
+        this.energySettingsRepository = energySettingsRepository;
         this.energyService = energyService;
         this.activityHistoryService = activityHistoryService;
+    }
+
+    @PostConstruct
+    void loadEnergySavingMode() {
+        energySettingsRepository.findById(EnergySettings.SETTINGS_ID)
+                .ifPresent(settings -> energySavingModeActive.set(settings.isEnergySavingModeActive()));
     }
 
     @Override
@@ -95,7 +107,8 @@ public class AutomationServiceImpl implements AutomationService {
                 "AUTOMATION",
                 "Aturan otomatisasi \"" + saved.getRuleName() + "\" dibuat (" + saved.getCondition()
                         + " -> " + saved.getAction() + ")",
-                room.getRoomName()
+                room.getRoomName(),
+                room.getRoomId()
         );
         return saved;
     }
@@ -131,7 +144,8 @@ public class AutomationServiceImpl implements AutomationService {
         activityHistoryService.recordSystemActivity(
                 "AUTOMATION",
                 "Aturan otomatisasi \"" + saved.getRuleName() + "\" diperbarui",
-                room.getRoomName()
+                room.getRoomName(),
+                room.getRoomId()
         );
         return saved;
     }
@@ -148,7 +162,8 @@ public class AutomationServiceImpl implements AutomationService {
         activityHistoryService.recordSystemActivity(
                 "AUTOMATION",
                 "Aturan otomatisasi \"" + saved.getRuleName() + "\" " + (active ? "diaktifkan" : "dinonaktifkan"),
-                roomName
+                roomName,
+                saved.getRoom() != null ? saved.getRoom().getRoomId() : null
         );
         return saved;
     }
@@ -167,7 +182,8 @@ public class AutomationServiceImpl implements AutomationService {
         activityHistoryService.recordSystemActivity(
                 "AUTOMATION",
                 "Aturan otomatisasi \"" + ruleName + "\" dihapus",
-                roomName
+                roomName,
+                rule.getRoom() != null ? rule.getRoom().getRoomId() : null
         );
     }
 
@@ -225,7 +241,11 @@ public class AutomationServiceImpl implements AutomationService {
 
     @Override
     public void setEnergySavingMode(boolean active) {
-        boolean previous = energySavingModeActive.getAndSet(active);
+        boolean previous = energySavingModeActive.get();
+        EnergySettings settings = energySettingsRepository.findById(EnergySettings.SETTINGS_ID)
+                .orElseGet(() -> new EnergySettings(energyService.getTariffPerKwh()));
+        settings.setEnergySavingModeActive(active);
+        energySettingsRepository.save(settings);
         if (previous != active) {
             activityHistoryService.recordSystemActivity(
                     "ENERGY_SAVING",
@@ -236,6 +256,7 @@ public class AutomationServiceImpl implements AutomationService {
         if (active) {
             applyEnergySavingNow();
         }
+        energySavingModeActive.set(active);
     }
 
     @Override

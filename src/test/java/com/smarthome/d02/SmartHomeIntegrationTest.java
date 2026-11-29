@@ -14,14 +14,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.smarthome.d02.model.AirConditioner;
+import com.smarthome.d02.model.ActivityHistory;
 import com.smarthome.d02.model.Fan;
 import com.smarthome.d02.model.Lamp;
 import com.smarthome.d02.model.Room;
 import com.smarthome.d02.model.SmartDevice;
 import com.smarthome.d02.model.Television;
+import com.smarthome.d02.dto.EnergyReportDto;
 import com.smarthome.d02.repository.ActivityHistoryRepository;
+import com.smarthome.d02.repository.EnergySettingsRepository;
 import com.smarthome.d02.repository.RoomRepository;
 import com.smarthome.d02.repository.SmartDeviceRepository;
+import com.smarthome.d02.service.AutomationService;
+import com.smarthome.d02.service.EnergyService;
+import com.smarthome.d02.service.ScheduleService;
+import com.smarthome.d02.service.SensorSimulationService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -45,8 +54,23 @@ class SmartHomeIntegrationTest {
     @Autowired
     private ActivityHistoryRepository activityHistoryRepository;
 
+    @Autowired
+    private EnergyService energyService;
+
+    @Autowired
+    private ScheduleService scheduleService;
+
+    @Autowired
+    private SensorSimulationService sensorSimulationService;
+
+    @Autowired
+    private AutomationService automationService;
+
+    @Autowired
+    private EnergySettingsRepository energySettingsRepository;
+
     @Test
-    void dashboardAndPlaceholderPagesRenderSuccessfully() throws Exception {
+    void dashboardAndFeaturePagesRenderSuccessfully() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Dashboard")))
@@ -54,6 +78,93 @@ class SmartHomeIntegrationTest {
 
         for (String path : new String[]{"/rooms", "/devices", "/schedules", "/sensors", "/automation", "/energy", "/history"}) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/energy").param("period", "day"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Kontribusi perangkat")));
+        mockMvc.perform(get("/history"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Jenis aktivitas")));
+    }
+
+    @Test
+    void energyReportUsesRecordedWattAndElapsedDurationAndFiltersHistory() throws Exception {
+        String suffix = String.valueOf(System.nanoTime());
+        Room room = new Room("Uji energi " + suffix);
+        Lamp lamp = new Lamp("Lampu uji " + suffix, 20.0, true, 50);
+        room.addDevice(lamp);
+        Room savedRoom = roomRepository.save(room);
+        SmartDevice savedDevice = savedRoom.getDevices().get(0);
+
+        double activeWatts = savedDevice.getPowerConsumption();
+        double previousEnergy = energyService.getEnergyReport("day").totalEnergyKwh();
+        LocalDateTime start = LocalDateTime.now().minusHours(1);
+        ActivityHistory onEvent = ActivityHistory.createRecord(
+                "MANUAL", savedDevice.getDeviceName() + " dinyalakan", savedDevice, null);
+        onEvent.setActivityTime(start);
+        activityHistoryRepository.save(onEvent);
+
+        savedDevice.turnOff();
+        smartDeviceRepository.save(savedDevice);
+        ActivityHistory offEvent = ActivityHistory.createRecord(
+                "MANUAL", savedDevice.getDeviceName() + " dimatikan", savedDevice, null);
+        offEvent.setActivityTime(start.plusHours(1));
+        activityHistoryRepository.save(offEvent);
+
+        EnergyReportDto report = energyService.getEnergyReport("day");
+        double expectedKwh = activeWatts * 0.001;
+        assertEquals(expectedKwh, report.totalEnergyKwh() - previousEnergy, 0.0005);
+
+        mockMvc.perform(get("/history")
+                        .param("fromDate", LocalDate.now().toString())
+                        .param("toDate", LocalDate.now().toString())
+                        .param("roomId", String.valueOf(savedRoom.getRoomId()))
+                        .param("deviceId", String.valueOf(savedDevice.getDeviceId()))
+                        .param("activityType", "MANUAL"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(savedDevice.getDeviceName())));
+    }
+
+    @Test
+    void scheduleExecutionAndSensorAutomationRecordTheirSources() {
+        String suffix = String.valueOf(System.nanoTime());
+        Room room = new Room("Uji otomasi " + suffix);
+        Lamp lamp = new Lamp("Lampu otomasi " + suffix, 18.0, false, 70);
+        room.addDevice(lamp);
+        Room savedRoom = roomRepository.save(room);
+        Long deviceId = savedRoom.getDevices().get(0).getDeviceId();
+
+        scheduleService.createSchedule(
+                deviceId, java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 0), true);
+        scheduleService.executeDueSchedules(java.time.LocalTime.of(10, 30));
+        assertTrue(smartDeviceRepository.findById(deviceId).orElseThrow().getStatus());
+
+        scheduleService.executeDueSchedules(java.time.LocalTime.of(11, 30));
+        assertFalse(smartDeviceRepository.findById(deviceId).orElseThrow().getStatus());
+
+        automationService.createRule(
+                "Lampu gelap " + suffix, "LIGHT < 100", "TURN_ON",
+                savedRoom.getRoomId(), java.util.List.of(deviceId));
+        sensorSimulationService.updateEnvironmentCondition(savedRoom.getRoomId(), 24, 20, true);
+        assertTrue(smartDeviceRepository.findById(deviceId).orElseThrow().getStatus());
+
+        assertTrue(activityHistoryRepository.findFiltered(
+                null, null, savedRoom.getRoomId(), deviceId, "SCHEDULE").size() >= 3);
+        assertTrue(activityHistoryRepository.findFiltered(
+                null, null, savedRoom.getRoomId(), deviceId, "AUTOMATION").size() >= 1);
+    }
+
+    @Test
+    void tariffAndEnergySavingModeArePersistedInDatabase() {
+        double originalTariff = energyService.getTariffPerKwh();
+        try {
+            energyService.updateTariff(2345.0);
+            assertEquals(2345.0, energyService.getTariffPerKwh(), 0.001);
+            automationService.setEnergySavingMode(true);
+            assertTrue(energySettingsRepository.findById(1L).orElseThrow().isEnergySavingModeActive());
+        } finally {
+            automationService.setEnergySavingMode(false);
+            energyService.updateTariff(originalTariff);
         }
     }
 

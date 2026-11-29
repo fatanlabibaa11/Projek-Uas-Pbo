@@ -47,7 +47,8 @@
                      class="card device-card"
                      th:classappend="${device.status} ? ' is-on'"
                      data-device-card
-                     th:attr="data-device-id=${device.deviceId}">
+                     th:attr="data-device-id=${device.deviceId},data-device-type=${device.deviceType},data-device-speed=${device.speed},data-brightness=${device.brightness}"
+                     th:style="${device.deviceType == 'LAMP' ? '--lamp-glow:' + (2 + device.brightness * 0.08) + 'px' : ''}">
 
                 <div class="device-card-top">
                     <div class="device-identity">
@@ -90,7 +91,11 @@
                      data-control-panel>
                     <div class="control-header">
                         <span class="control-label">Suhu target</span>
-                        <span data-value-label class="control-value" th:text="${device.temperature + ' °C'}">24 °C</span>
+                        <span class="ac-target-indicator"
+                              data-ac-indicator
+                              th:style="${'--ac-progress:' + ((device.temperature - 16) * 100.0 / 14) + '%'}">
+                            <span data-value-label th:text="${device.temperature + ' °C'}">24 °C</span>
+                        </span>
                     </div>
                     <input type="range"
                            class="range-slider"

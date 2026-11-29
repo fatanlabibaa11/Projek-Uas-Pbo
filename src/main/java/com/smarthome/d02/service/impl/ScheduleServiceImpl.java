@@ -87,11 +87,11 @@ public class ScheduleServiceImpl implements ScheduleService {
         lastProcessedWindowState.remove(saved.getScheduleId());
 
         String roomName = device.getRoom() != null ? device.getRoom().getRoomName() : "Sistem";
-        activityHistoryService.recordSystemActivity(
+        activityHistoryService.recordDeviceActivity(
                 "SCHEDULE",
                 "Jadwal dibuat untuk " + device.getDeviceName()
                         + " (" + formatTime(onTime) + " - " + formatTime(offTime) + ")",
-                roomName
+                device
         );
         return saved;
     }
@@ -123,11 +123,11 @@ public class ScheduleServiceImpl implements ScheduleService {
         lastProcessedWindowState.remove(saved.getScheduleId());
 
         String roomName = targetDevice.getRoom() != null ? targetDevice.getRoom().getRoomName() : "Sistem";
-        activityHistoryService.recordSystemActivity(
+        activityHistoryService.recordDeviceActivity(
                 "SCHEDULE",
                 "Jadwal diperbarui untuk " + targetDevice.getDeviceName()
                         + " (" + formatTime(onTime) + " - " + formatTime(offTime) + ")",
-                roomName
+                targetDevice
         );
         return saved;
     }
@@ -144,10 +144,10 @@ public class ScheduleServiceImpl implements ScheduleService {
         SmartDevice device = saved.getDevice();
         String roomName = (device != null && device.getRoom() != null) ? device.getRoom().getRoomName() : "Sistem";
         String deviceName = device != null ? device.getDeviceName() : "Perangkat";
-        activityHistoryService.recordSystemActivity(
+        activityHistoryService.recordDeviceActivity(
                 "SCHEDULE",
                 "Jadwal " + deviceName + " " + (active ? "diaktifkan" : "dinonaktifkan"),
-                roomName
+                device
         );
         return saved;
     }
@@ -166,10 +166,10 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleRepository.delete(schedule);
         lastProcessedWindowState.remove(scheduleId);
 
-        activityHistoryService.recordSystemActivity(
+        activityHistoryService.recordDeviceActivity(
                 "SCHEDULE",
                 "Jadwal " + deviceName + " (" + timeRange + ") dihapus",
-                roomName
+                device
         );
     }
 

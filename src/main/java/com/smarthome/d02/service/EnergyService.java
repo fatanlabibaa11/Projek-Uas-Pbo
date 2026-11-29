@@ -1,6 +1,7 @@
 package com.smarthome.d02.service;
 
 import com.smarthome.d02.dto.EnergySummaryDto;
+import com.smarthome.d02.dto.EnergyReportDto;
 
 /**
  * Kontrak layanan pemantauan energi listrik (KF-07).
@@ -14,4 +15,8 @@ public interface EnergyService {
     double calculateDevicePower(Long deviceId);
 
     double getTariffPerKwh();
+
+    EnergyReportDto getEnergyReport(String period);
+
+    void updateTariff(double tariffPerKwh);
 }

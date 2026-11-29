@@ -7,6 +7,7 @@ import com.smarthome.d02.model.AutomationRule;
 import com.smarthome.d02.model.SmartDevice;
 import com.smarthome.d02.repository.ActivityHistoryRepository;
 import com.smarthome.d02.service.ActivityHistoryService;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.PageRequest;
@@ -46,9 +47,16 @@ public class ActivityHistoryServiceImpl implements ActivityHistoryService {
 
     @Override
     public ActivityHistoryItemDto recordSystemActivity(String activityType, String description, String roomName) {
+        return recordSystemActivity(activityType, description, roomName, null);
+    }
+
+    @Override
+    public ActivityHistoryItemDto recordSystemActivity(
+            String activityType, String description, String roomName, Long roomId) {
         ActivityHistory history = new ActivityHistory();
         history.record(activityType, description);
         history.setRoomNameSnapshot(roomName != null && !roomName.isBlank() ? roomName.trim() : "Sistem");
+        history.setRoomIdSnapshot(roomId);
         ActivityHistory saved = activityHistoryRepository.save(history);
         return toDto(saved);
     }
@@ -65,7 +73,32 @@ public class ActivityHistoryServiceImpl implements ActivityHistoryService {
     @Override
     @Transactional(readOnly = true)
     public List<ActivityHistoryItemDto> getAllActivities() {
-        return activityHistoryRepository.findAllByOrderByActivityTimeDescHistoryIdDesc().stream()
+        return activityHistoryRepository.findVisibleActivities().stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ActivityHistoryItemDto> findActivities(
+            LocalDate fromDate, LocalDate toDate, Long roomId, Long deviceId, String activityType) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new ValidationException("Tanggal mulai tidak boleh melewati tanggal akhir.");
+        }
+        String normalizedType = null;
+        if (activityType != null && !activityType.isBlank()) {
+            normalizedType = activityType.trim().toUpperCase(Locale.ROOT);
+            if (!List.of("MANUAL", "SCHEDULE", "AUTOMATION", "ENERGY_SAVING", "SYSTEM").contains(normalizedType)) {
+                throw new ValidationException("Jenis aktivitas tidak dikenal.");
+            }
+        }
+        return activityHistoryRepository.findFiltered(
+                        fromDate != null ? fromDate.atStartOfDay() : null,
+                        toDate != null ? toDate.plusDays(1).atStartOfDay() : null,
+                        roomId,
+                        deviceId,
+                        normalizedType)
+                .stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -74,13 +107,26 @@ public class ActivityHistoryServiceImpl implements ActivityHistoryService {
         String roomName = history.getRoomNameSnapshot() != null && !history.getRoomNameSnapshot().isBlank()
                 ? history.getRoomNameSnapshot()
                 : "-";
+        SmartDevice device = history.getDevice();
+        if ("-".equals(roomName) && device != null && device.getRoom() != null) {
+            roomName = device.getRoom().getRoomName();
+        }
         return new ActivityHistoryItemDto(
                 history.getHistoryId(),
                 history.getActivityType(),
                 resolveSourceLabel(history.getActivityType()),
                 history.getActivityTime(),
                 history.getDescription(),
-                roomName
+                roomName,
+                history.getDeviceIdSnapshot() != null
+                        ? history.getDeviceIdSnapshot()
+                        : device != null ? device.getDeviceId() : null,
+                history.getDeviceNameSnapshot() != null
+                        ? history.getDeviceNameSnapshot()
+                        : device != null ? device.getDeviceName() : null,
+                history.getDeviceTypeSnapshot() != null
+                        ? history.getDeviceTypeSnapshot()
+                        : device != null ? device.getDeviceType() : null
         );
     }
 
