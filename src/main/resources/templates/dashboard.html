@@ -73,10 +73,10 @@
         <article class="card">
             <div class="card-header">
                 <h2 class="card-title">Mode hemat energi</h2>
-                <span class="badge badge-neutral">Tahap 2</span>
+                <span class="badge" th:classappend="${energySavingActive} ? 'badge-success' : 'badge-neutral'" th:text="${energySavingActive} ? 'Aktif' : 'Nonaktif'">Nonaktif</span>
             </div>
             <p class="page-subtitle" style="margin-top: 0; margin-bottom: 16px;">
-                Kontrak otomatisasi dan penghematan daya otomatis siap dilanjutkan pada tahap pengembangan berikutnya.
+                Pantau dan atur prioritas penghematan daya otomatis pada ruangan kosong maupun perangkat non-esensial.
             </p>
             <div class="dev-meta-box" style="margin-bottom: 16px;">
                 <div class="dev-meta-label">Tarif simulasi listrik</div>

@@ -11,65 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class PlaceholderPageController {
 
-    @GetMapping("/schedules")
-    public String schedulesPage(Model model) {
-        populatePlaceholder(
-                model,
-                "schedules",
-                "Jadwal",
-                "KF-04",
-                "Atur waktu menyala dan mati perangkat secara otomatis berdasarkan jadwal harian.",
-                "ScheduleService",
-                "Schedule & SmartDevice",
-                "Alpa / Tahap 2",
-                List.of(
-                        "Membuat, mengaktifkan, menonaktifkan, dan menghapus jadwal perangkat (misal 18.00 → 06.00).",
-                        "Mendukung jadwal lintas tengah malam melalui metode Schedule.execute(LocalTime).",
-                        "Mencatat eksekusi jadwal otomatis ke ActivityHistoryService dengan sumber 'Jadwal'."
-                )
-        );
-        return "placeholder";
-    }
 
-    @GetMapping("/sensors")
-    public String sensorsPage(Model model) {
-        populatePlaceholder(
-                model,
-                "sensors",
-                "Simulasi sensor",
-                "KF-05",
-                "Ubah nilai suhu, intensitas cahaya, dan keberadaan orang secara virtual per ruangan.",
-                "SensorSimulationService",
-                "EnvironmentCondition & Room",
-                "Alpa / Tahap 2",
-                List.of(
-                        "Mengatur suhu (10–45 °C), intensitas cahaya (0–1.000 lx), dan status keberadaan orang per ruangan.",
-                        "Memicu evaluasi aturan otomatisasi otomatis melalui AutomationService.evaluateRulesForRoom(roomId).",
-                        "Menampilkan panel hasil evaluasi kondisi dan perubahan status perangkat."
-                )
-        );
-        return "placeholder";
-    }
-
-    @GetMapping("/automation")
-    public String automationPage(Model model) {
-        populatePlaceholder(
-                model,
-                "automation",
-                "Otomatisasi",
-                "KF-06",
-                "Susun aturan jika–maka berbasis sensor serta aktifkan mode hemat energi otomatis.",
-                "AutomationService",
-                "AutomationRule & EnergyMonitor",
-                "Alpa / Tahap 2",
-                List.of(
-                        "Membuat dan mengelola aturan berbasis kondisi sensor (contoh: jika suhu > 30 °C, nyalakan AC).",
-                        "Mengaktifkan mode hemat energi menggunakan EnergyMonitor.applyEnergySaving(devices).",
-                        "Mencatat setiap eksekusi aturan dan penghematan energi ke ActivityHistoryService."
-                )
-        );
-        return "placeholder";
-    }
 
     @GetMapping("/energy")
     public String energyPage(Model model) {

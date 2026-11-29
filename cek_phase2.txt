@@ -1,0 +1,428 @@
+﻿
+===== ScheduleService.java =====
+
+package com.smarthome.d02.service;
+
+import com.smarthome.d02.model.Schedule;
+import java.time.LocalTime;
+import java.util.List;
+
+/**
+ * Kontrak layanan penjadwalan perangkat otomatis (KF-04).
+ */
+public interface ScheduleService {
+
+    List<Schedule> getAllSchedules();
+
+    List<Schedule> getSchedulesByDevice(Long deviceId);
+
+    Schedule getScheduleById(Long scheduleId);
+
+    Schedule createSchedule(Long deviceId, LocalTime onTime, LocalTime offTime, boolean repeatDaily);
+
+    Schedule updateSchedule(
+            Long scheduleId, Long deviceId, LocalTime onTime, LocalTime offTime, boolean active, boolean repeatDaily);
+
+    Schedule toggleSchedule(Long scheduleId, boolean active);
+
+    void deleteSchedule(Long scheduleId);
+
+    int executeDueSchedules(LocalTime currentTime);
+}
+
+===== SensorSimulationService.java =====
+
+package com.smarthome.d02.service;
+
+import com.smarthome.d02.model.EnvironmentCondition;
+
+/**
+ * Kontrak layanan simulasi sensor lingkungan per ruangan (KF-05) untuk implementasi tahap berikutnya.
+ * <p>
+ * Panduan integrasi:
+ * <ul>
+ *   <li>Perbarui nilai {@link EnvironmentCondition} milik {@link com.smarthome.d02.model.Room}.</li>
+ *   <li>Setelah nilai disimpan, panggil {@link AutomationService#evaluateRulesForRoom(Long)}
+ *       sesuai Sequence Diagram 2 dan Activity Diagram 2.</li>
+ * </ul>
+ */
+public interface SensorSimulationService {
+
+    EnvironmentCondition getEnvironmentByRoom(Long roomId);
+
+    EnvironmentCondition updateEnvironmentCondition(
+            Long roomId, double temperature, double lightIntensity, boolean personPresent);
+}
+
+===== AutomationService.java =====
+
+package com.smarthome.d02.service;
+
+import com.smarthome.d02.model.AutomationRule;
+import com.smarthome.d02.model.SmartDevice;
+import java.util.List;
+
+/**
+ * Kontrak layanan otomatisasi berbasis kondisi sensor dan mode hemat energi (KF-06).
+ */
+public interface AutomationService {
+
+    List<AutomationRule> getAllRules();
+
+    AutomationRule getRuleById(Long ruleId);
+
+    AutomationRule createRule(String ruleName, String condition, String action, Long roomId, List<Long> targetDeviceIds);
+
+    AutomationRule updateRule(
+            Long ruleId,
+            String ruleName,
+            String condition,
+            String action,
+            Long roomId,
+            List<Long> targetDeviceIds,
+            boolean active);
+
+    AutomationRule toggleRule(Long ruleId, boolean active);
+
+    void deleteRule(Long ruleId);
+
+    List<AutomationRule> evaluateRulesForRoom(Long roomId);
+
+    boolean isEnergySavingModeActive();
+
+    void setEnergySavingMode(boolean active);
+
+    List<SmartDevice> applyEnergySavingNow();
+}
+
+===== EnergySummaryDto.java =====
+
+package com.smarthome.d02.dto;
+
+/**
+ * Ringkasan konsumsi daya dan estimasi biaya listrik rumah pintar.
+ */
+public record EnergySummaryDto(
+        double totalActiveWatt,
+        double estimatedDailyKwh,
+        double estimatedDailyCost,
+        double tariffPerKwh,
+        int activeDeviceCount,
+        int totalDeviceCount
+) {
+}
+
+===== devices.html =====
+
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Perangkat</h1>
+            <p class="page-subtitle">Nyalakan, matikan, dan atur parameter perangkat pintar sesuai ruangan yang dipilih.</p>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(rooms)}" class="card empty-state">
+        <p class="empty-state-title">Belum ada ruangan</p>
+        <p class="empty-state-desc">Buat ruangan terlebih dahulu di menu Ruangan sebelum mengontrol perangkat.</p>
+        <a th:href="@{/rooms}" class="btn btn-primary">Kelola ruangan</a>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(rooms)}">
+        <div class="toolbar-row">
+            <div class="form-group">
+                <label for="roomSelector" class="form-label">Ruangan</label>
+                <select id="roomSelector" class="form-control">
+                    <option th:each="r : ${rooms}"
+                            th:value="${r.roomId}"
+                            th:text="${r.roomName}"
+                            th:selected="${selectedRoom != null and r.roomId == selectedRoom.roomId}">
+                        Kamar tidur
+                    </option>
+                </select>
+            </div>
+
+            <span id="activeDevicesCounter"
+                  class="badge badge-purple"
+                  th:text="${activeCount + ' dari ' + totalCount + ' aktif'}">
+                1 dari 3 aktif
+            </span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(devices)}" class="card empty-state">
+            <p class="empty-state-title">Belum ada perangkat di ruangan ini</p>
+            <p class="empty-state-desc">Pilih ruangan lain pada dropdown di atas untuk melihat dan mengontrol perangkat terdaftar.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(devices)}" class="devices-grid">
+            <article th:each="device : ${devices}"
+                     class="card device-card"
+                     th:classappend="${device.status} ? ' is-on'"
+                     data-device-card
+                     th:attr="data-device-id=${device.deviceId}">
+
+                <div class="device-card-top">
+                    <div class="device-identity">
+                        <div class="icon-box icon-box-sm">
+                            <svg th:if="${device.deviceType == 'LAMP'}" width="20" height="20" th:replace="~{fragments/icons :: lamp}"></svg>
+                            <svg th:if="${device.deviceType == 'AC'}" width="20" height="20" th:replace="~{fragments/icons :: ac}"></svg>
+                            <svg th:if="${device.deviceType == 'FAN'}" width="20" height="20" th:replace="~{fragments/icons :: fan}"></svg>
+                            <svg th:if="${device.deviceType == 'TV'}" width="20" height="20" th:replace="~{fragments/icons :: tv}"></svg>
+                        </div>
+                        <div>
+                            <h2 class="device-name" th:text="${device.deviceName}">AC kamar tidur</h2>
+                            <div class="device-type" th:text="${device.deviceTypeLabel}">AC</div>
+                        </div>
+                    </div>
+
+                    <div class="toggle-wrap">
+                        <label class="toggle-switch">
+                            <input type="checkbox"
+                                   data-device-power
+                                   th:checked="${device.status}"
+                                   th:attr="aria-label='Sakelar daya ' + ${device.deviceName}">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="device-status-row">
+                    <span data-status-badge
+                          class="badge"
+                          th:classappend="${device.status} ? 'badge-success' : 'badge-neutral'"
+                          th:text="${device.status} ? 'Menyala' : 'Mati'">Menyala</span>
+                    <span data-watt-display class="device-watt"
+                          th:text="${device.currentPowerConsumption + ' W'}">770.0 W</span>
+                </div>
+
+                <!-- Kontrol khusus AC (Suhu 16 - 30 C) -->
+                <div th:if="${device.deviceType == 'AC'}"
+                     class="device-control-panel"
+                     th:classappend="${!device.status} ? ' is-disabled'"
+                     data-control-panel>
+                    <div class="control-header">
+                        <span class="control-label">Suhu target</span>
+                        <span data-value-label class="control-value" th:text="${device.temperature + ' Â°C'}">24 Â°C</span>
+                    </div>
+                    <input type="range"
+                           class="range-slider"
+                           data-setting="temperature"
+                           min="16"
+                           max="30"
+                           step="1"
+                           th:value="${device.temperature}"
+                           th:attr="data-last-saved=${device.temperature},aria-label='Suhu target ' + ${device.deviceName}"
+                           th:disabled="${!device.status}">
+                    <div class="range-bounds">
+                        <span>16 Â°C</span>
+                        <span>30 Â°C</span>
+                    </div>
+                    <div class="stepper-row">
+                        <button type="button" class="btn btn-secondary btn-sm" data-temp-step="-1" th:disabled="${!device.status}">-1 Â°C</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-temp-step="1" th:disabled="${!device.status}">+1 Â°C</button>
+                    </div>
+                </div>
+
+                <!-- Kontrol khusus Lampu (Kecerahan 0 - 100%) -->
+                <div th:if="${device.deviceType == 'LAMP'}"
+                     class="device-control-panel"
+                     th:classappend="${!device.status} ? ' is-disabled'"
+                     data-control-panel>
+                    <div class="control-header">
+                        <span class="control-label">Kecerahan</span>
+                        <span data-value-label class="control-value" th:text="${device.brightness + '%'}">70%</span>
+                    </div>
+                    <input type="range"
+                           class="range-slider"
+                           data-setting="brightness"
+                           min="0"
+                           max="100"
+                           step="5"
+                           th:value="${device.brightness}"
+                           th:attr="data-last-saved=${device.brightness},aria-label='Kecerahan ' + ${device.deviceName}"
+                           th:disabled="${!device.status}">
+                    <div class="range-bounds">
+                        <span>0%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+
+                <!-- Kontrol khusus Kipas (Kecepatan Level 1 - 3) -->
+                <div th:if="${device.deviceType == 'FAN'}"
+                     class="device-control-panel"
+                     th:classappend="${!device.status} ? ' is-disabled'"
+                     data-control-panel>
+                    <div class="control-header">
+                        <span class="control-label">Kecepatan</span>
+                        <span data-value-label class="control-value" th:text="'Level ' + ${device.speed}">Level 2</span>
+                    </div>
+                    <div class="segmented-group">
+                        <button type="button"
+                                class="segmented-btn"
+                                data-fan-speed="1"
+                                th:classappend="${device.speed == 1} ? ' is-selected'"
+                                th:disabled="${!device.status}">Level 1</button>
+                        <button type="button"
+                                class="segmented-btn"
+                                data-fan-speed="2"
+                                th:classappend="${device.speed == 2} ? ' is-selected'"
+                                th:disabled="${!device.status}">Level 2</button>
+                        <button type="button"
+                                class="segmented-btn"
+                                data-fan-speed="3"
+                                th:classappend="${device.speed == 3} ? ' is-selected'"
+                                th:disabled="${!device.status}">Level 3</button>
+                    </div>
+                </div>
+
+                <!-- Kontrol khusus TV (Channel 1 - 999) -->
+                <div th:if="${device.deviceType == 'TV'}"
+                     class="device-control-panel"
+                     th:classappend="${!device.status} ? ' is-disabled'"
+                     data-control-panel>
+                    <div class="control-header">
+                        <span class="control-label">Channel TV</span>
+                        <span data-value-label class="control-value" th:text="'Channel ' + ${device.channel}">Channel 5</span>
+                    </div>
+                    <div class="stepper-row">
+                        <button type="button" class="btn btn-secondary btn-sm" data-channel-step="-1" th:disabled="${!device.status}">CH -</button>
+                        <input type="number"
+                               class="form-control"
+                               style="min-width: 90px; min-height: 38px; padding: 6px 10px;"
+                               data-setting="channel"
+                               min="1"
+                               max="999"
+                               th:value="${device.channel}"
+                               th:attr="data-last-saved=${device.channel},aria-label='Nomor channel ' + ${device.deviceName}"
+                               th:disabled="${!device.status}">
+                        <button type="button" class="btn btn-secondary btn-sm" data-channel-step="1" th:disabled="${!device.status}">CH +</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-tv-apply th:disabled="${!device.status}">Atur</button>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <script th:src="@{/js/devices.js}"></script>
+</section>
+</body>
+</html>
+
+===== app.js =====
+
+document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.getElementById('appSidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const openMenuButtons = document.querySelectorAll('[data-open-sidebar]');
+
+    function toggleSidebar(open) {
+        if (!sidebar || !sidebarBackdrop) return;
+        sidebar.classList.toggle('is-open', open);
+        sidebarBackdrop.classList.toggle('is-open', open);
+    }
+
+    openMenuButtons.forEach((btn) => {
+        btn.addEventListener('click', () => toggleSidebar(true));
+    });
+
+    if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+    }
+
+    // Modal Management
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        modal.classList.add('is-open');
+        const firstInput = modal.querySelector('input:not([type="hidden"]), button.btn-primary, button.btn-danger');
+        if (firstInput) {
+            setTimeout(() => firstInput.focus(), 30);
+        }
+    }
+
+    function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop.is-open').forEach((modal) => {
+            modal.classList.remove('is-open');
+        });
+    }
+
+    document.querySelectorAll('[data-modal-open]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const modalId = trigger.getAttribute('data-modal-open');
+            openModal(modalId);
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach((btn) => {
+        btn.addEventListener('click', closeAllModals);
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (event) => {
+            if (event.target === backdrop) {
+                closeAllModals();
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeAllModals();
+            toggleSidebar(false);
+        }
+    });
+
+    // Populate Edit Room Modal
+    document.querySelectorAll('[data-edit-room-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const roomId = btn.getAttribute('data-edit-room-id');
+            const roomName = btn.getAttribute('data-edit-room-name');
+            const form = document.getElementById('editRoomForm');
+            const nameInput = document.getElementById('editRoomNameInput');
+            if (form && nameInput) {
+                form.action = `/rooms/${roomId}/edit`;
+                nameInput.value = roomName || '';
+                openModal('editRoomModal');
+            }
+        });
+    });
+
+    // Populate Delete Room Confirmation Modal
+    document.querySelectorAll('[data-delete-room-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const roomId = btn.getAttribute('data-delete-room-id');
+            const roomName = btn.getAttribute('data-delete-room-name');
+            const deviceCount = btn.getAttribute('data-delete-room-devices') || '0';
+            const form = document.getElementById('deleteRoomForm');
+            const messageEl = document.getElementById('deleteRoomMessage');
+            if (form && messageEl) {
+                form.action = `/rooms/${roomId}/delete`;
+                messageEl.textContent =
+                    `Apakah Anda yakin ingin menghapus ruangan "${roomName}"? ` +
+                    `Terdapat ${deviceCount} perangkat di dalamnya beserta konfigurasi terkait yang akan ikut terdampak.`;
+                openModal('deleteRoomModal');
+            }
+        });
+    });
+});
+
+window.SmartHomeUI = {
+    showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type === 'error' ? 'is-error' : 'is-success'}`;
+        toast.setAttribute('role', 'status');
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.remove();
+        }, 3200);
+    }
+};
