@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Ringkasan kondisi rumah, perangkat aktif, suhu ruangan, dan penggunaan listrik.</p>
+        </div>
+        <a th:href="@{/devices}" class="btn btn-primary">Kontrol perangkat</a>
+    </div>
+
+    <div class="kpi-grid">
+        <article class="card kpi-card">
+            <div class="kpi-label">Perangkat aktif</div>
+            <div class="kpi-value" th:text="${summary.activeDevices + ' / ' + summary.totalDevices}">0 / 0</div>
+            <div class="kpi-meta" th:text="'Dari ' + ${summary.totalRooms} + ' ruangan'">Dari 0 ruangan</div>
+        </article>
+
+        <article class="card kpi-card">
+            <div class="kpi-label">Rata-rata suhu</div>
+            <div class="kpi-value"
+                 th:text="${summary.averageTemperature != null} ? ${#numbers.formatDecimal(summary.averageTemperature, 1, 'POINT', 1, 'COMMA') + ' °C'} : '—'">
+                28,0 °C
+            </div>
+            <div class="kpi-meta"
+                 th:text="${summary.averageTemperature != null} ? 'Sensor lingkungan ruangan' : 'Belum ada data ruangan'">
+                Sensor lingkungan ruangan
+            </div>
+        </article>
+
+        <article class="card kpi-card">
+            <div class="kpi-label">Ringkasan listrik</div>
+            <div class="kpi-value"
+                 th:text="${#numbers.formatDecimal(summary.energySummary.estimatedDailyKwh, 1, 'POINT', 2, 'COMMA') + ' kWh'}">
+                0,00 kWh
+            </div>
+            <div class="kpi-meta"
+                 th:text="'Daya aktif ' + ${#numbers.formatDecimal(summary.energySummary.totalActiveWatt, 1, 'POINT', 0, 'COMMA')} + ' W · Estimasi Rp' + ${#numbers.formatInteger(summary.energySummary.estimatedDailyCost, 1, 'POINT')}">
+                Daya aktif 0 W · Estimasi Rp0
+            </div>
+        </article>
+    </div>
+
+    <div class="dashboard-split">
+        <article class="card">
+            <div class="card-header">
+                <h2 class="card-title">Kondisi ruangan</h2>
+                <a th:href="@{/rooms}" class="card-link">Lihat ruangan</a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(summary.rooms)}" class="empty-state">
+                <p class="empty-state-title">Belum ada ruangan</p>
+                <p class="empty-state-desc">Tambahkan ruangan pertama Anda untuk mulai mengelola perangkat dan kondisi rumah.</p>
+                <a th:href="@{/rooms}" class="btn btn-primary">+ Tambah ruangan</a>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(summary.rooms)}" class="room-summary-list">
+                <div class="room-summary-row" th:each="room : ${summary.rooms}">
+                    <a th:href="@{/devices(roomId=${room.roomId})}" class="room-summary-name" th:text="${room.roomName}">Ruang tamu</a>
+                    <span class="room-summary-temp"
+                          th:text="${#numbers.formatDecimal(room.temperature, 1, 'POINT', 1, 'COMMA') + ' °C'}">30,0 °C</span>
+                    <span class="badge"
+                          th:classappend="${room.personPresent} ? 'badge-blue' : 'badge-neutral'"
+                          th:text="${room.personPresent} ? 'Ada orang' : 'Kosong'">Ada orang</span>
+                    <span class="room-summary-active"
+                          th:text="${room.activeDevices + ' / ' + room.totalDevices + ' aktif'}">2 / 3 aktif</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-header">
+                <h2 class="card-title">Mode hemat energi</h2>
+                <span class="badge badge-neutral">Tahap 2</span>
+            </div>
+            <p class="page-subtitle" style="margin-top: 0; margin-bottom: 16px;">
+                Kontrak otomatisasi dan penghematan daya otomatis siap dilanjutkan pada tahap pengembangan berikutnya.
+            </p>
+            <div class="dev-meta-box" style="margin-bottom: 16px;">
+                <div class="dev-meta-label">Tarif simulasi listrik</div>
+                <div class="dev-meta-value"
+                     th:text="'Rp' + ${#numbers.formatInteger(summary.energySummary.tariffPerKwh, 1, 'POINT')} + ' / kWh'">
+                    Rp1.500 / kWh
+                </div>
+            </div>
+            <a th:href="@{/automation}" class="btn btn-secondary" style="width: 100%;">Pengaturan otomatisasi</a>
+        </article>
+    </div>
+
+    <article class="card">
+        <div class="card-header">
+            <h2 class="card-title">Aktivitas terbaru</h2>
+            <a th:href="@{/history}" class="card-link">Lihat riwayat</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(summary.recentActivities)}" class="empty-state" style="padding: 24px 12px;">
+            <p class="empty-state-desc" style="margin-bottom: 0;">Belum ada aktivitas perangkat yang tercatat.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(summary.recentActivities)}" class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Aktivitas</th>
+                    <th>Ruangan</th>
+                    <th>Sumber</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${summary.recentActivities}">
+                    <td class="time-cell" th:text="${#temporals.format(item.activityTime, 'HH.mm')}">18.00</td>
+                    <td th:text="${item.description}">AC kamar tidur diatur ke 24 °C</td>
+                    <td th:text="${item.roomName}">Kamar tidur</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${item.activityType == 'AUTOMATION'} ? 'badge-purple' : (${item.activityType == 'SCHEDULE'} ? 'badge-blue' : (${item.activityType == 'ENERGY_SAVING'} ? 'badge-success' : 'badge-neutral'))"
+                              th:text="${item.sourceLabel}">Manual</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+</body>
+</html>

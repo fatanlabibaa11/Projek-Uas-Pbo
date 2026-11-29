@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title" th:text="${pageTitle}">Fitur</h1>
+            <p class="page-subtitle" th:text="${featureDescription}">Deskripsi fitur</p>
+        </div>
+        <span class="badge badge-warning">Dalam pengembangan</span>
+    </div>
+
+    <article class="dev-banner">
+        <div class="card-header" style="margin-bottom: 12px;">
+            <h2 class="card-title">Modul Tahap Pengembangan Berikutnya</h2>
+            <span class="badge badge-purple" th:text="${requirementCode}">KF-04</span>
+        </div>
+        <p class="page-subtitle" style="margin-top: 0;">
+            Halaman dasar, rute navigasi, entitas domain, repository, dan kontrak service untuk modul ini sudah disiapkan
+            pada fondasi tahap pertama agar anggota tim dapat langsung melanjutkan implementasi tanpa mengubah arsitektur dasar.
+        </p>
+
+        <div class="dev-meta-grid">
+            <div class="dev-meta-box">
+                <div class="dev-meta-label">Kontrak Service Siap Pakai</div>
+                <div class="dev-meta-value" th:text="${serviceContract}">ScheduleService</div>
+            </div>
+            <div class="dev-meta-box">
+                <div class="dev-meta-label">Model Domain Terkait</div>
+                <div class="dev-meta-value" th:text="${domainModels}">Schedule</div>
+            </div>
+            <div class="dev-meta-box">
+                <div class="dev-meta-label">Tahap Integrasi</div>
+                <div class="dev-meta-value" th:text="${ownerNote}">Tahap 2</div>
+            </div>
+        </div>
+
+        <h3 style="margin: 0 0 8px; font-size: 0.9375rem; color: var(--text-primary);">Cakupan implementasi selanjutnya:</h3>
+        <ul class="dev-list">
+            <li th:each="item : ${plannedCapabilities}" th:text="${item}">Rencana fitur</li>
+        </ul>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <a th:href="@{/}" class="btn btn-primary">Kembali ke Dashboard</a>
+            <a th:href="@{/devices}" class="btn btn-secondary">Buka Kontrol Perangkat</a>
+        </div>
+    </article>
+</section>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' — SmartHome Hub D02'">SmartHome Hub D02</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/components.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="appSidebar" class="sidebar" aria-label="Navigasi utama">
+        <a th:href="@{/}" class="sidebar-brand">
+            <span class="brand-mark">
+                <svg width="20" height="20" th:replace="~{fragments/icons :: brand-home}"></svg>
+            </span>
+            <span>
+                <span class="brand-title">SmartHome</span>
+                <span class="brand-subtitle">HUB / D02</span>
+            </span>
+        </a>
+
+        <div class="sidebar-section-label">RUMAH VIRTUAL</div>
+
+        <nav class="sidebar-nav">
+            <a th:href="@{/}" class="nav-item" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: dashboard}"></svg>
+                    <span>Dashboard</span>
+                </span>
+            </a>
+
+            <a th:href="@{/rooms}" class="nav-item" th:classappend="${activeMenu == 'rooms'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: rooms}"></svg>
+                    <span>Ruangan</span>
+                </span>
+            </a>
+
+            <a th:href="@{/devices}" class="nav-item" th:classappend="${activeMenu == 'devices'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: devices}"></svg>
+                    <span>Perangkat</span>
+                </span>
+            </a>
+
+            <a th:href="@{/schedules}" class="nav-item" th:classappend="${activeMenu == 'schedules'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: schedules}"></svg>
+                    <span>Jadwal</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/sensors}" class="nav-item" th:classappend="${activeMenu == 'sensors'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: sensors}"></svg>
+                    <span>Simulasi sensor</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/automation}" class="nav-item" th:classappend="${activeMenu == 'automation'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: automation}"></svg>
+                    <span>Otomatisasi</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/energy}" class="nav-item" th:classappend="${activeMenu == 'energy'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: energy}"></svg>
+                    <span>Monitoring listrik</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+
+            <a th:href="@{/history}" class="nav-item" th:classappend="${activeMenu == 'history'} ? ' is-active'">
+                <span class="nav-item-main">
+                    <svg th:replace="~{fragments/icons :: history}"></svg>
+                    <span>Riwayat aktivitas</span>
+                </span>
+                <span class="nav-dev-tag">Tahap 2</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sim-status">
+                <span class="sim-dot" aria-hidden="true"></span>
+                <span>Simulasi lokal</span>
+            </div>
+            <div class="sim-meta">D02 / Fondasi Tahap 1</div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" data-open-sidebar aria-label="Buka menu navigasi">
+                    <svg width="20" height="20" th:replace="~{fragments/icons :: menu}"></svg>
+                </button>
+                <div class="breadcrumb">
+                    <span>Rumah saya</span>
+                    <span>/</span>
+                    <span class="breadcrumb-current" th:text="${breadcrumb}">Dashboard</span>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span class="env-pill">Data virtual</span>
+            </div>
+        </header>
+
+        <main class="content-container" th:insert="${content}"></main>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Navigasi cepat ponsel">
+        <a th:href="@{/}" class="mobile-nav-link" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: dashboard}"></svg>
+            <span>Ringkas</span>
+        </a>
+        <a th:href="@{/rooms}" class="mobile-nav-link" th:classappend="${activeMenu == 'rooms'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: rooms}"></svg>
+            <span>Ruang</span>
+        </a>
+        <a th:href="@{/devices}" class="mobile-nav-link" th:classappend="${activeMenu == 'devices'} ? ' is-active'">
+            <svg th:replace="~{fragments/icons :: devices}"></svg>
+            <span>Perangkat</span>
+        </a>
+        <button type="button" class="mobile-nav-link" data-open-sidebar aria-label="Buka semua menu">
+            <svg th:replace="~{fragments/icons :: history}"></svg>
+            <span>Menu</span>
+        </button>
+    </nav>
+</div>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
