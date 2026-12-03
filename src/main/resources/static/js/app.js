@@ -1,4 +1,34 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Theme Toggle (Dark / Light)
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeToggleLabel = document.getElementById('themeToggleLabel');
+
+    function getCurrentTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        try {
+            localStorage.setItem('smarthome-theme', theme);
+        } catch (e) {}
+        if (themeToggleBtn) {
+            themeToggleBtn.setAttribute('aria-pressed', String(theme === 'light'));
+        }
+        if (themeToggleLabel) {
+            themeToggleLabel.textContent = theme === 'light' ? 'Mode Gelap' : 'Mode Terang';
+        }
+    }
+
+    applyTheme(getCurrentTheme());
+
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+            const nextTheme = getCurrentTheme() === 'light' ? 'dark' : 'light';
+            applyTheme(nextTheme);
+        });
+    }
+
     const sidebar = document.getElementById('appSidebar');
     const sidebarBackdrop = document.getElementById('sidebarBackdrop');
     const openMenuButtons = document.querySelectorAll('[data-open-sidebar]');

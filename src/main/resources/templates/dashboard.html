@@ -3,13 +3,34 @@
       th:replace="~{fragments/layout :: shell(~{::section})}">
 <body>
 <section>
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Dashboard</h1>
-            <p class="page-subtitle">Ringkasan kondisi rumah, perangkat aktif, suhu ruangan, dan penggunaan listrik.</p>
+    <header class="home-overview">
+        <div class="home-overview-copy">
+            <h1 class="page-title">Rumah saya</h1>
+            <p th:if="${summary.totalRooms > 0}"
+               th:text="${summary.totalRooms + ' ruangan · ' + summary.activeDevices + ' perangkat aktif'}">
+                3 ruangan · 4 perangkat aktif
+            </p>
+            <p th:unless="${summary.totalRooms > 0}">Tambahkan ruangan untuk memulai simulasi.</p>
         </div>
-        <a th:href="@{/devices}" class="btn btn-primary">Kontrol perangkat</a>
-    </div>
+        <nav class="glass-dock home-dock" aria-label="Akses cepat rumah">
+            <a th:href="@{/rooms}" class="home-dock-link">
+                <svg th:replace="~{fragments/icons :: rooms}"></svg>
+                <span>Ruangan</span>
+            </a>
+            <a th:href="@{/devices}" class="home-dock-link">
+                <svg th:replace="~{fragments/icons :: devices}"></svg>
+                <span>Perangkat</span>
+            </a>
+            <a th:href="@{/automation}" class="home-dock-link">
+                <svg th:replace="~{fragments/icons :: automation}"></svg>
+                <span>Otomatisasi</span>
+            </a>
+            <a th:href="@{/energy}" class="home-dock-link">
+                <svg th:replace="~{fragments/icons :: energy}"></svg>
+                <span>Energi</span>
+            </a>
+        </nav>
+    </header>
 
     <div class="kpi-grid">
         <article class="card kpi-card">

@@ -1,10 +1,12 @@
 package com.smarthome.d02.controller;
 
 import com.smarthome.d02.dto.RoomFormDto;
+import com.smarthome.d02.dto.RoomSummaryDto;
 import com.smarthome.d02.exception.ResourceNotFoundException;
 import com.smarthome.d02.exception.ValidationException;
 import com.smarthome.d02.service.RoomService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -38,6 +41,12 @@ public class RoomController {
         model.addAttribute("pageTitle", "Ruangan");
         model.addAttribute("breadcrumb", "Ruangan");
         return "rooms";
+    }
+
+    @GetMapping("/status")
+    @ResponseBody
+    public List<RoomSummaryDto> roomStatus() {
+        return roomService.getAllRooms();
     }
 
     @PostMapping

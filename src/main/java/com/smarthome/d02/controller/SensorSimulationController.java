@@ -104,7 +104,6 @@ public class SensorSimulationController {
 
     @PostMapping("/simulate")
     @ResponseBody
-    @Transactional
     public ResponseEntity<Map<String, Object>> simulateSensor(
             @RequestParam Long roomId,
             @RequestParam double temperature,
@@ -179,8 +178,7 @@ public class SensorSimulationController {
     }
 
     private List<RoomDeviceView> loadRoomDevices(Long roomId) {
-        return smartDeviceRepository.findAll().stream()
-                .filter(d -> d.getRoom() != null && roomId.equals(d.getRoom().getRoomId()))
+        return smartDeviceRepository.findByRoomIdWithRoom(roomId).stream()
                 .sorted(Comparator.comparing(SmartDevice::getDeviceName, String.CASE_INSENSITIVE_ORDER))
                 .map(d -> new RoomDeviceView(
                         d.getDeviceId(),

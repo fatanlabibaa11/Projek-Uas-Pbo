@@ -14,12 +14,12 @@
 }
 .alert-banner.is-success {
     background: var(--status-success-soft);
-    color: #86EFAC;
+    color: var(--status-success-text);
     border-color: rgba(34, 197, 94, 0.35);
 }
 .alert-banner.is-error {
     background: var(--status-danger-soft);
-    color: #FCA5A5;
+    color: var(--status-danger-text);
     border-color: rgba(239, 68, 68, 0.35);
 }
 .alert-close {
@@ -77,7 +77,7 @@
 /* Cards grid for Schedules & Automation Rules */
 .item-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 16px;
 }
 
@@ -156,16 +156,16 @@
     gap: 6px;
 }
 .badge-info {
-    background: var(--accent-blue-soft);
-    color: #93C5FD;
+    background: var(--accent-teal-soft);
+    color: var(--accent-teal-text);
 }
 .badge-warning {
     background: var(--status-warning-soft);
-    color: #FCD34D;
+    color: var(--status-warning-text);
 }
 .badge-danger {
     background: var(--status-danger-soft);
-    color: #FCA5A5;
+    color: var(--status-danger-text);
 }
 
 .card-actions-footer {
@@ -227,9 +227,9 @@
     transition: all 0.15s ease;
 }
 .preset-btn:hover {
-    border-color: var(--accent-purple);
-    color: #C4B5FD;
-    background: var(--accent-purple-soft);
+    border-color: var(--accent-teal);
+    color: var(--accent-teal-text);
+    background: var(--accent-teal-soft);
 }
 
 .sensor-control-block {
@@ -365,12 +365,12 @@
     letter-spacing: 0.05em;
     padding: 2px 7px;
     border-radius: 6px;
-    background: var(--accent-purple-soft);
-    color: #C4B5FD;
+    background: var(--accent-teal-soft);
+    color: var(--accent-teal-text);
 }
 .logic-keyword.is-then {
     background: var(--status-success-soft);
-    color: #86EFAC;
+    color: var(--status-success-text);
 }
 .code-pill {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -448,8 +448,8 @@
     margin-top: 8px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: var(--accent-purple-soft);
-    color: #DDD6FE;
+    background: var(--accent-teal-soft);
+    color: var(--accent-teal-text);
     font-size: 0.82rem;
     display: flex;
     align-items: center;

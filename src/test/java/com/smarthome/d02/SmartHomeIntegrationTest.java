@@ -1,6 +1,7 @@
 package com.smarthome.d02;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -270,5 +272,40 @@ class SmartHomeIntegrationTest {
         SmartDevice reloadedAc = smartDeviceRepository.findById(ac.getDeviceId()).orElseThrow();
         assertEquals(22, ((AirConditioner) reloadedAc).getTemperature());
         assertTrue(activityHistoryRepository.count() >= historyBefore + 5);
+    }
+
+    @Test
+    void roomStatusEndpointReturnsLiveRoomSummaries() throws Exception {
+        mockMvc.perform(get("/rooms/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(3))))
+                .andExpect(jsonPath("$[0].roomName").exists())
+                .andExpect(jsonPath("$[0].temperature").isNumber())
+                .andExpect(jsonPath("$[0].personPresent").isBoolean())
+                .andExpect(jsonPath("$[0].totalActiveWatt").isNumber());
+    }
+
+    @Test
+    void sensorValidationRejectsOutOfRangeAndScheduleRejectsEqualTimes() throws Exception {
+        Room room = roomRepository.findAllWithDetails().stream().findFirst().orElseThrow();
+        SmartDevice device = room.getDevices().stream().findFirst().orElseThrow();
+
+        mockMvc.perform(post("/sensors/simulate")
+                        .param("roomId", String.valueOf(room.getRoomId()))
+                        .param("temperature", "999")
+                        .param("lightIntensity", "200")
+                        .param("personPresent", "true"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").exists());
+
+        mockMvc.perform(post("/schedules")
+                        .param("deviceId", String.valueOf(device.getDeviceId()))
+                        .param("onTime", "18:00")
+                        .param("offTime", "18:00")
+                        .param("repeatDaily", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/schedules"))
+                .andExpect(flash().attributeExists("errorMessage"));
     }
 }

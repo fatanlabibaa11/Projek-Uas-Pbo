@@ -4,13 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${pageTitle} + ' — SmartHome Hub D02'">SmartHome Hub D02</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('smarthome-theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/tokens.css(v='system-type')}">
     <link rel="stylesheet" th:href="@{/css/base.css}">
-    <link rel="stylesheet" th:href="@{/css/components.css}">
+    <link rel="stylesheet" th:href="@{/css/phase2.css(v='shared')}">
+    <link rel="stylesheet" th:href="@{/css/components.css(v='room-motion')}">
     <link rel="stylesheet" th:href="@{/css/monitoring.css}">
+    <link rel="stylesheet" th:href="@{/css/home-glass.css(v='whole-app-2')}">
 </head>
 <body>
 <div class="app-shell">
@@ -109,6 +118,19 @@
                 </div>
             </div>
             <div class="topbar-right">
+                <button type="button"
+                        id="themeToggleBtn"
+                        class="theme-toggle-btn"
+                        aria-label="Ubah tema tampilan"
+                        aria-pressed="false">
+                    <span class="theme-icon-sun" aria-hidden="true">
+                        <svg width="15" height="15" th:replace="~{fragments/icons :: sun}"></svg>
+                    </span>
+                    <span class="theme-icon-moon" aria-hidden="true">
+                        <svg width="15" height="15" th:replace="~{fragments/icons :: moon}"></svg>
+                    </span>
+                    <span id="themeToggleLabel" class="theme-toggle-label">Mode Terang</span>
+                </button>
                 <span class="env-pill">Data virtual</span>
             </div>
         </header>
@@ -116,21 +138,24 @@
         <main class="content-container" th:insert="${content}"></main>
     </div>
 
-    <nav class="mobile-bottom-nav" aria-label="Navigasi cepat ponsel">
-        <a th:href="@{/}" class="mobile-nav-link" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'">
-            <svg th:replace="~{fragments/icons :: dashboard}"></svg>
-            <span>Ringkas</span>
+    <nav class="mobile-bottom-nav glass-dock" aria-label="Navigasi cepat ponsel">
+        <a th:href="@{/}" class="mobile-nav-link" th:classappend="${activeMenu == 'dashboard'} ? ' is-active'"
+           th:attr="aria-current=${activeMenu == 'dashboard'} ? 'page' : null">
+            <svg th:replace="~{fragments/icons :: brand-home}"></svg>
+            <span>Rumah</span>
         </a>
-        <a th:href="@{/rooms}" class="mobile-nav-link" th:classappend="${activeMenu == 'rooms'} ? ' is-active'">
+        <a th:href="@{/rooms}" class="mobile-nav-link" th:classappend="${activeMenu == 'rooms'} ? ' is-active'"
+           th:attr="aria-current=${activeMenu == 'rooms'} ? 'page' : null">
             <svg th:replace="~{fragments/icons :: rooms}"></svg>
-            <span>Ruang</span>
+            <span>Ruangan</span>
         </a>
-        <a th:href="@{/devices}" class="mobile-nav-link" th:classappend="${activeMenu == 'devices'} ? ' is-active'">
+        <a th:href="@{/devices}" class="mobile-nav-link" th:classappend="${activeMenu == 'devices'} ? ' is-active'"
+           th:attr="aria-current=${activeMenu == 'devices'} ? 'page' : null">
             <svg th:replace="~{fragments/icons :: devices}"></svg>
             <span>Perangkat</span>
         </a>
         <button type="button" class="mobile-nav-link" data-open-sidebar aria-label="Buka semua menu">
-            <svg th:replace="~{fragments/icons :: history}"></svg>
+            <svg th:replace="~{fragments/icons :: menu}"></svg>
             <span>Menu</span>
         </button>
     </nav>

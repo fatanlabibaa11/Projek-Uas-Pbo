@@ -31,25 +31,49 @@
         </button>
     </div>
 
-    <div th:unless="${#lists.isEmpty(rooms)}" class="rooms-stack">
-        <article class="card room-card" th:each="room : ${rooms}">
+    <div th:unless="${#lists.isEmpty(rooms)}" class="room-toolbar" data-room-toolbar hidden>
+        <div>
+            <label for="roomFilter" class="form-label">Tampilkan ruangan</label>
+            <select id="roomFilter" class="form-control">
+                <option value="all">Semua ruangan</option>
+                <option value="occupied">Ada orang</option>
+                <option value="active">Perangkat aktif</option>
+            </select>
+        </div>
+        <div class="room-sync">
+            <span data-room-sync role="status">Memeriksa status…</span>
+            <a th:href="@{/rooms}" data-room-reload hidden>Muat ulang</a>
+        </div>
+    </div>
+    <p data-room-empty hidden role="status">Tidak ada ruangan yang cocok dengan filter ini.</p>
+
+    <div th:unless="${#lists.isEmpty(rooms)}" class="rooms-stack"
+         th:attr="data-room-status-url=@{/rooms/status}">
+        <article class="card room-card" th:each="room : ${rooms}"
+                 th:attr="data-room-id=${room.roomId},data-occupied=${room.personPresent},data-active=${room.activeDevices > 0}">
             <div class="room-card-info">
                 <div class="icon-box">
                     <svg width="22" height="22" th:replace="~{fragments/icons :: rooms}"></svg>
                 </div>
                 <div>
                     <h2 class="room-card-title" th:text="${room.roomName}">Ruang tamu</h2>
-                    <div class="room-card-sub"
+                    <div class="room-card-sub" data-device-count
                          th:text="${room.totalDevices + ' perangkat (' + room.activeDevices + ' aktif)'}">
                         3 perangkat (2 aktif)
                     </div>
                     <div class="room-card-metrics">
-                        <span th:text="'Suhu ' + ${#numbers.formatDecimal(room.temperature, 1, 'POINT', 1, 'COMMA')} + ' °C'">Suhu 30,0 °C</span>
+                        <span data-temperature th:text="'Suhu ' + ${#numbers.formatDecimal(room.temperature, 1, 'POINT', 1, 'COMMA')} + ' °C'">Suhu 30,0 °C</span>
                         <span>·</span>
-                        <span th:text="'Cahaya ' + ${#numbers.formatDecimal(room.lightIntensity, 1, 'POINT', 0, 'COMMA')} + ' lx'">Cahaya 180 lx</span>
+                        <span data-light th:text="'Cahaya ' + ${#numbers.formatDecimal(room.lightIntensity, 1, 'POINT', 0, 'COMMA')} + ' lx'">Cahaya 180 lx</span>
                         <span>·</span>
-                        <span th:text="${room.personPresent} ? 'Ada orang' : 'Kosong'">Ada orang</span>
+                        <span class="room-occupancy" data-occupancy th:text="${room.personPresent} ? 'Ada orang' : 'Kosong'">Ada orang</span>
+                        <span class="room-power" th:attr="data-room-power=${room.totalActiveWatt}"
+                              th:text="${#numbers.formatDecimal(room.totalActiveWatt, 1, 'POINT', 1, 'COMMA')} + ' W'">0 W</span>
                     </div>
+                    <p class="room-context" data-room-context
+                       th:if="${!room.personPresent and room.activeDevices > 0}">Ruangan kosong, perangkat masih aktif.</p>
+                    <p class="room-context" data-room-context hidden
+                       th:unless="${!room.personPresent and room.activeDevices > 0}"></p>
                 </div>
             </div>
 
@@ -62,6 +86,9 @@
                     </button>
                     <a th:href="@{/devices(roomId=${room.roomId})}" class="btn btn-primary btn-sm">
                         Perangkat
+                    </a>
+                    <a th:href="@{/sensors(roomId=${room.roomId})}" class="btn btn-secondary btn-sm">
+                        Sensor
                     </a>
                 </div>
                 <button type="button"
@@ -151,6 +178,7 @@
             </form>
         </div>
     </div>
+    <script th:src="@{/js/rooms.js(v='glass-motion')}" defer></script>
 </section>
 </body>
 </html>

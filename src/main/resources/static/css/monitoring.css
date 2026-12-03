@@ -70,7 +70,7 @@
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    background: rgba(21, 27, 48, 0.94);
+    background: var(--bg-overlay);
     overflow: hidden;
 }
 
@@ -81,7 +81,7 @@
     left: var(--space-5);
     height: 12px;
     border-radius: var(--radius-full);
-    background: linear-gradient(100deg, var(--bg-surface-elevated) 25%, #34416B 45%, var(--bg-surface-elevated) 65%);
+    background: linear-gradient(100deg, var(--bg-surface-elevated) 25%, var(--border-strong) 45%, var(--bg-surface-elevated) 65%);
     background-size: 220% 100%;
     animation: loading-sheen 1s linear infinite;
 }

@@ -1,0 +1,265 @@
+:root {
+    color-scheme: dark;
+    --glass-ambient: rgba(71, 141, 139, 0.17);
+    --glass-cool: rgba(68, 113, 171, 0.18);
+    --glass-panel: rgba(25, 39, 49, 0.79);
+    --glass-raised: rgba(31, 47, 61, 0.91);
+    --glass-inset: rgba(10, 24, 34, 0.51);
+    --glass-edge: rgba(194, 228, 243, 0.22);
+    --glass-glint: rgba(218, 246, 255, 0.24);
+    --glass-sheen: rgba(206, 237, 250, 0.095);
+    --glass-shadow: 0 12px 30px rgba(3, 11, 19, 0.21);
+    --glass-dock-bg: rgba(20, 37, 39, 0.82);
+    --glass-dock-text: #f6fffc;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+    --glass-ambient: rgba(76, 155, 141, 0.19);
+    --glass-cool: rgba(106, 158, 219, 0.23);
+    --glass-panel: rgba(250, 254, 255, 0.69);
+    --glass-raised: rgba(249, 254, 255, 0.94);
+    --glass-inset: rgba(247, 253, 255, 0.66);
+    --glass-edge: rgba(54, 96, 120, 0.23);
+    --glass-glint: rgba(255, 255, 255, 0.94);
+    --glass-sheen: rgba(255, 255, 255, 0.66);
+    --glass-shadow: 0 12px 30px rgba(27, 68, 90, 0.11);
+}
+
+.app-shell {
+    background:
+        radial-gradient(ellipse 82% 680px at 90% 0%, var(--glass-ambient), transparent),
+        radial-gradient(ellipse 70% 720px at 34% 380px, var(--glass-cool), transparent),
+        var(--bg-canvas);
+}
+
+.topbar {
+    background: linear-gradient(160deg, var(--glass-sheen), transparent 78%), var(--glass-panel);
+    border-bottom-color: var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-glint);
+    backdrop-filter: blur(18px) saturate(135%);
+}
+
+.sidebar {
+    background: radial-gradient(ellipse at top left, rgba(102, 194, 195, 0.24), transparent 65%),
+        linear-gradient(158deg, rgba(176, 222, 238, 0.13), transparent 48%), var(--bg-sidebar);
+    box-shadow: inset -1px 0 0 rgba(231, 249, 255, 0.12), 10px 0 32px rgba(8, 26, 37, 0.13);
+    overflow-y: auto;
+}
+
+.sidebar .nav-item {
+    border-radius: 16px;
+}
+
+.sidebar .nav-item.is-active {
+    border-left: 0;
+    background: linear-gradient(160deg, rgba(223, 255, 249, 0.16), transparent 85%), var(--sidebar-active-bg);
+    box-shadow: inset 0 1px 0 rgba(240, 255, 253, 0.35), inset 0 0 0 1px var(--accent-teal-border);
+}
+
+.page-title,
+.card-title,
+.modal-title,
+.kpi-value,
+.stat-mini-value {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+.page-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.75rem);
+    line-height: 1.12;
+}
+
+.card,
+.modal-dialog {
+    background: linear-gradient(150deg, var(--glass-sheen), transparent 70%), var(--glass-panel);
+    border: 1px solid var(--glass-edge);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 var(--glass-glint), var(--glass-shadow);
+}
+
+.card:is(.is-on, [data-active="true"]) {
+    border-inline-start-color: var(--accent-teal);
+}
+
+.card {
+    backdrop-filter: blur(10px) saturate(120%);
+}
+
+.modal-dialog {
+    background-color: var(--glass-raised);
+    backdrop-filter: blur(22px) saturate(138%);
+}
+
+.table-responsive,
+.device-control-panel,
+.dev-meta-box,
+.sensor-control-block,
+.automation-flow {
+    background-color: var(--glass-inset);
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 var(--glass-glint);
+}
+
+.form-control,
+.sensor-input-inline input[type="number"] {
+    background-color: var(--glass-inset);
+    border-color: var(--glass-edge);
+    border-radius: 12px;
+}
+
+.sensor-input-inline input[type="number"] {
+    min-width: 0;
+}
+
+select.form-control option {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.btn,
+.theme-toggle-btn,
+.period-switch {
+    border-radius: 999px;
+}
+
+.btn-secondary,
+.theme-toggle-btn,
+.period-switch,
+.room-card .icon-box {
+    background: linear-gradient(150deg, var(--glass-sheen), transparent), var(--glass-inset);
+    border-color: var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-glint);
+}
+
+.btn-primary,
+.btn-danger {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 72%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.home-overview {
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    justify-items: start;
+    gap: clamp(2rem, 5vw, 5rem);
+    min-height: 310px;
+    margin-bottom: var(--space-5);
+    padding: clamp(1.25rem, 4vw, 2.75rem);
+    border-radius: 28px;
+    color: #f5fbfa;
+    background:
+        linear-gradient(90deg, rgba(9, 24, 30, 0.91), rgba(9, 24, 30, 0.35) 57%, transparent),
+        url("../images/smart-home.webp") center 53% / cover #203b42;
+    box-shadow: inset 0 0 0 1px rgba(237, 255, 250, 0.18), 0 12px 28px rgba(4, 17, 19, 0.15);
+}
+
+.home-overview .page-title {
+    color: inherit;
+    font-size: clamp(2.2rem, 5vw, 4.25rem);
+    line-height: 1.06;
+    letter-spacing: -0.05em;
+    margin: 0;
+}
+
+.home-overview-copy p {
+    color: #deeeeb;
+    margin: 0.8rem 0 0;
+}
+
+.glass-dock {
+    border: 1px solid rgba(230, 255, 248, 0.46);
+    border-top-color: rgba(246, 255, 253, 0.82);
+    border-radius: 999px;
+    color: var(--glass-dock-text);
+    background: linear-gradient(180deg, rgba(248, 255, 253, 0.2), transparent 44%), var(--glass-dock-bg);
+    box-shadow: inset 0 2px 4px rgba(243, 255, 251, 0.25), inset 0 -2px 6px rgba(198, 236, 220, 0.14),
+        0 8px 26px rgba(5, 20, 22, 0.28);
+    backdrop-filter: blur(20px) saturate(150%);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+    .home-dock {
+        --glass-dock-bg: rgba(15, 33, 37, 0.61);
+    }
+}
+
+.home-dock {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 30rem);
+    padding: 5px;
+}
+
+.home-dock-link,
+.glass-dock .mobile-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    min-height: 54px;
+    color: var(--glass-dock-text);
+    border-radius: 999px;
+    font-size: clamp(0.625rem, 1.6vw, 0.875rem);
+    font-weight: 600;
+}
+
+.home-dock-link svg {
+    width: 22px;
+    height: 22px;
+}
+
+.home-dock-link:hover,
+.home-dock-link:focus-visible,
+.glass-dock .mobile-nav-link:hover,
+.glass-dock .mobile-nav-link.is-active {
+    background-color: rgba(230, 254, 244, 0.19);
+    box-shadow: inset 0 1px 1px rgba(244, 255, 251, 0.34);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-dock-link,
+    .glass-dock .mobile-nav-link {
+        transition: background-color 170ms ease-out, box-shadow 170ms ease-out, transform 170ms ease-out;
+    }
+
+    .home-dock-link:active,
+    .glass-dock .mobile-nav-link:active {
+        transform: scale(0.96);
+    }
+}
+
+@media (max-width: 960px) {
+    .sensor-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mobile-bottom-nav.glass-dock {
+        inset: auto max(12px, (100% - 440px) / 2) max(10px, env(safe-area-inset-bottom));
+        height: auto;
+        padding: 4px;
+    }
+
+    .main-wrapper {
+        padding-bottom: calc(var(--mobile-nav-height) + var(--space-4) + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 520px) {
+    .home-overview {
+        min-height: 270px;
+        border-radius: 22px;
+        background-position: center, 60% center;
+        background-image: linear-gradient(180deg, rgba(9, 24, 30, 0.83), transparent 73%),
+            url("../images/smart-home.webp");
+    }
+
+    .home-dock {
+        width: 100%;
+    }
+}
