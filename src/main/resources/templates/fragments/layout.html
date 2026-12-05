@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(content)">
+<html lang="id" data-theme="light" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(content)">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,9 +8,11 @@
         (function () {
             try {
                 var saved = localStorage.getItem('smarthome-theme');
-                if (saved === 'light' || saved === 'dark') {
-                    document.documentElement.setAttribute('data-theme', saved);
+                var theme = (saved === 'light' || saved === 'dark') ? saved : 'light';
+                if (!saved) {
+                    localStorage.setItem('smarthome-theme', 'light');
                 }
+                document.documentElement.setAttribute('data-theme', theme);
             } catch (e) {}
         })();
     </script>
@@ -19,7 +21,7 @@
     <link rel="stylesheet" th:href="@{/css/phase2.css(v='shared')}">
     <link rel="stylesheet" th:href="@{/css/components.css(v='room-motion')}">
     <link rel="stylesheet" th:href="@{/css/monitoring.css}">
-    <link rel="stylesheet" th:href="@{/css/home-glass.css(v='whole-app-2')}">
+    <link rel="stylesheet" th:href="@{/css/home-glass.css(v='whole-app-3')}">
 </head>
 <body>
 <div class="app-shell">
@@ -129,7 +131,7 @@
                     <span class="theme-icon-moon" aria-hidden="true">
                         <svg width="15" height="15" th:replace="~{fragments/icons :: moon}"></svg>
                     </span>
-                    <span id="themeToggleLabel" class="theme-toggle-label">Mode Terang</span>
+                    <span id="themeToggleLabel" class="theme-toggle-label">Mode Gelap</span>
                 </button>
                 <span class="env-pill">Data virtual</span>
             </div>
